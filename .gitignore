@@ -1,0 +1,12 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Generated output
+kids_news_*.html
+
+# Virtual environments
+.venv/
+venv/
+env/
