@@ -1,0 +1,136 @@
+import requests
+import base64
+import random
+import logging
+from datetime import datetime, timedelta
+
+logger = logging.getLogger(__name__)
+
+# Demo price data keyed by search term patterns
+DEMO_DATA = {
+    "sony wh-1000xm5": [
+        {"title": "Sony WH-1000XM5 Wireless Noise Canceling Headphones - Black", "price": 248.00, "condition": "New", "url": "https://www.ebay.com/itm/demo1"},
+        {"title": "Sony WH-1000XM5 Headphones (Open Box)", "price": 198.00, "condition": "Open Box", "url": "https://www.ebay.com/itm/demo2"},
+        {"title": "Sony WH-1000XM5 - Silver, Brand New Sealed", "price": 259.99, "condition": "New", "url": "https://www.ebay.com/itm/demo3"},
+    ],
+    "airpods pro": [
+        {"title": "Apple AirPods Pro 2nd Gen with MagSafe Case (USB-C)", "price": 172.00, "condition": "New", "url": "https://www.ebay.com/itm/demo4"},
+        {"title": "Apple AirPods Pro 2nd Generation - Sealed Box", "price": 183.50, "condition": "New", "url": "https://www.ebay.com/itm/demo5"},
+        {"title": "AirPods Pro Gen 2 - Lightly Used, Excellent Condition", "price": 148.00, "condition": "Used", "url": "https://www.ebay.com/itm/demo6"},
+    ],
+    "nintendo switch oled": [
+        {"title": "Nintendo Switch OLED Model - White Joy-Con", "price": 295.00, "condition": "New", "url": "https://www.ebay.com/itm/demo7"},
+        {"title": "Nintendo Switch OLED - Neon Blue/Red", "price": 310.00, "condition": "New", "url": "https://www.ebay.com/itm/demo8"},
+        {"title": "Nintendo Switch OLED Bundle + 2 Games", "price": 335.00, "condition": "New", "url": "https://www.ebay.com/itm/demo9"},
+    ],
+    "samsung qled 65": [
+        {"title": "Samsung 65\" QN90C Neo QLED 4K Smart TV 2023", "price": 978.00, "condition": "New", "url": "https://www.ebay.com/itm/demo10"},
+        {"title": "Samsung 65 Inch QLED Q70C 4K UHD", "price": 849.00, "condition": "New", "url": "https://www.ebay.com/itm/demo11"},
+    ],
+    "rtx 4070": [
+        {"title": "NVIDIA GeForce RTX 4070 12GB GDDR6X - Founders Edition", "price": 535.00, "condition": "New", "url": "https://www.ebay.com/itm/demo12"},
+        {"title": "ASUS Dual GeForce RTX 4070 OC Edition 12GB", "price": 549.99, "condition": "New", "url": "https://www.ebay.com/itm/demo13"},
+        {"title": "MSI VENTUS 2X RTX 4070 12G OC", "price": 519.00, "condition": "New", "url": "https://www.ebay.com/itm/demo14"},
+    ],
+    "ipad air": [
+        {"title": "Apple iPad Air 5th Gen 64GB Wi-Fi - Space Gray", "price": 449.00, "condition": "New", "url": "https://www.ebay.com/itm/demo15"},
+        {"title": "iPad Air 5th Generation 256GB - Blue (Wi-Fi)", "price": 579.00, "condition": "New", "url": "https://www.ebay.com/itm/demo16"},
+        {"title": "Apple iPad Air 5 64GB - Starlight - Mint Condition", "price": 389.00, "condition": "Used", "url": "https://www.ebay.com/itm/demo17"},
+    ],
+}
+
+DEFAULT_DEMO = [
+    {"title": "Item on eBay (Demo)", "price": round(random.uniform(50, 500), 2), "condition": "New", "url": "https://www.ebay.com/itm/demo99"},
+]
+
+
+class EbayFetcher:
+    TOKEN_URL = "https://api.ebay.com/identity/v1/oauth2/token"
+    SEARCH_URL = "https://api.ebay.com/buy/browse/v1/item_summary/search"
+
+    def __init__(self, config):
+        self.app_id = config.get('ebay_app_id', '')
+        self.cert_id = config.get('ebay_cert_id', '')
+        self.demo_mode = config.get('demo_mode', True)
+        self._token = None
+        self._token_expiry = None
+
+    def search(self, keyword, limit=5):
+        if self.demo_mode or not self.app_id:
+            return self._demo_search(keyword, limit)
+        try:
+            return self._api_search(keyword, limit)
+        except Exception as e:
+            logger.error(f"eBay API error: {e}. Falling back to demo data.")
+            return self._demo_search(keyword, limit)
+
+    def _get_token(self):
+        if self._token and self._token_expiry and datetime.now() < self._token_expiry:
+            return self._token
+
+        credentials = f"{self.app_id}:{self.cert_id}"
+        encoded = base64.b64encode(credentials.encode()).decode()
+        headers = {
+            "Authorization": f"Basic {encoded}",
+            "Content-Type": "application/x-www-form-urlencoded",
+        }
+        data = "grant_type=client_credentials&scope=https%3A%2F%2Fapi.ebay.com%2Foauth%2Fapi_scope"
+
+        resp = requests.post(self.TOKEN_URL, headers=headers, data=data, timeout=10)
+        resp.raise_for_status()
+        token_data = resp.json()
+        self._token = token_data['access_token']
+        self._token_expiry = datetime.now() + timedelta(seconds=token_data.get('expires_in', 7200) - 60)
+        return self._token
+
+    def _api_search(self, keyword, limit):
+        token = self._get_token()
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json",
+        }
+        params = {
+            "q": keyword,
+            "limit": limit,
+            "filter": "conditions:{NEW|USED_EXCELLENT}",
+        }
+        resp = requests.get(self.SEARCH_URL, headers=headers, params=params, timeout=10)
+        resp.raise_for_status()
+        data = resp.json()
+
+        results = []
+        for item in data.get('itemSummaries', []):
+            price_info = item.get('price', {})
+            price = float(price_info.get('value', 0))
+            if price <= 0:
+                continue
+            results.append({
+                'title': item.get('title', ''),
+                'price': price,
+                'url': item.get('itemWebUrl', ''),
+                'condition': item.get('condition', 'Unknown'),
+            })
+        return results
+
+    def _demo_search(self, keyword, limit):
+        kw = keyword.lower()
+        results = None
+        for key, data in DEMO_DATA.items():
+            if any(part in kw for part in key.split()):
+                results = data
+                break
+
+        if not results:
+            results = DEFAULT_DEMO
+
+        # Add slight random variation to prices to simulate live data
+        out = []
+        for item in results[:limit]:
+            variation = random.uniform(-0.03, 0.03)
+            out.append({
+                'title': item['title'],
+                'price': round(item['price'] * (1 + variation), 2),
+                'url': item['url'],
+                'condition': item['condition'],
+            })
+        return out
