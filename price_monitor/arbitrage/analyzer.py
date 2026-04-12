@@ -5,73 +5,40 @@ logger = logging.getLogger(__name__)
 
 class ArbitrageAnalyzer:
     """
-    Compares prices between Amazon and eBay and identifies
-    profitable arbitrage opportunities after accounting for fees.
+    Identifies arbitrage opportunities by buying on Amazon and selling on eBay UK.
 
     Fee assumptions (configurable):
-        eBay seller fee:    13.25% final value fee + $0.30 per order
-        Amazon seller fee:  15% referral fee
-        Shipping estimate:  configurable flat cost (default $5.00)
+        eBay seller fee:   12.8% final value fee + £0.30 per order
+        Shipping estimate: configurable flat cost (default £4.00 each way)
     """
 
     def __init__(self, config):
-        self.ebay_fee_pct = config.get('ebay_seller_fee_pct', 13.25) / 100
-        self.amazon_fee_pct = config.get('amazon_seller_fee_pct', 15.0) / 100
+        self.ebay_fee_pct = config.get('ebay_seller_fee_pct', 12.8) / 100
         self.ebay_fixed_fee = 0.30
-        self.shipping = config.get('shipping_cost_estimate', 5.0)
+        self.shipping = config.get('shipping_cost_estimate', 4.0)
         self.min_margin = config.get('min_profit_margin', 10.0)
-        self.min_profit = config.get('min_profit_amount', 5.0)
+        self.min_profit = config.get('min_profit_amount', 4.0)
 
     def find_opportunities(self, product_id, ebay_results, amazon_results):
-        opportunities = []
-
         if not ebay_results or not amazon_results:
-            return opportunities
+            return []
 
-        # Use the cheapest available price on each platform
-        cheapest_ebay = min(ebay_results, key=lambda x: x['price'])
+        # Buy the cheapest Amazon listing, sell against the highest eBay price
         cheapest_amazon = min(amazon_results, key=lambda x: x['price'])
+        highest_ebay = max(ebay_results, key=lambda x: x['price'])
 
-        # Scenario 1: Buy on eBay, sell on Amazon
-        opp = self._evaluate(
-            buy_item=cheapest_ebay,
-            sell_item=cheapest_amazon,
-            buy_platform='ebay',
-            sell_platform='amazon',
-            sell_fee_pct=self.amazon_fee_pct,
-            sell_fixed_fee=0.0,
-        )
-        if opp:
-            opportunities.append(opp)
-
-        # Scenario 2: Buy on Amazon, sell on eBay
         opp = self._evaluate(
             buy_item=cheapest_amazon,
-            sell_item=cheapest_ebay,
-            buy_platform='amazon',
-            sell_platform='ebay',
-            sell_fee_pct=self.ebay_fee_pct,
-            sell_fixed_fee=self.ebay_fixed_fee,
+            sell_item=highest_ebay,
         )
-        if opp:
-            opportunities.append(opp)
+        return [opp] if opp else []
 
-        return opportunities
-
-    def _evaluate(self, buy_item, sell_item, buy_platform, sell_platform,
-                  sell_fee_pct, sell_fixed_fee):
+    def _evaluate(self, buy_item, sell_item):
         buy_price = buy_item['price']
         sell_price = sell_item['price']
 
-        # Total cost: purchase price + inbound shipping
-        total_cost = buy_price + self.shipping
-
-        # Net revenue after platform selling fees and outbound shipping
-        net_revenue = sell_price * (1 - sell_fee_pct) - sell_fixed_fee - self.shipping
-
-        profit = net_revenue - buy_price  # shipping already in both directions above
-        # Simpler: profit = sell_price*(1-fee) - fixed_fee - buy_price - (2 * shipping)
-        profit = (sell_price * (1 - sell_fee_pct)) - sell_fixed_fee - buy_price - (2 * self.shipping)
+        # profit = eBay sale net − Amazon purchase cost − shipping both ways
+        profit = (sell_price * (1 - self.ebay_fee_pct)) - self.ebay_fixed_fee - buy_price - (2 * self.shipping)
 
         if profit <= 0:
             return None
@@ -82,8 +49,8 @@ class ArbitrageAnalyzer:
             return None
 
         return {
-            'buy_platform': buy_platform,
-            'sell_platform': sell_platform,
+            'buy_platform': 'amazon',
+            'sell_platform': 'ebay',
             'buy_price': buy_price,
             'sell_price': sell_price,
             'buy_url': buy_item.get('url'),
@@ -97,7 +64,7 @@ class ArbitrageAnalyzer:
     @staticmethod
     def format_opportunity_summary(opp):
         return (
-            f"Buy on {opp['buy_platform'].upper()} @ ${opp['buy_price']:.2f} → "
-            f"Sell on {opp['sell_platform'].upper()} @ ${opp['sell_price']:.2f} | "
-            f"Profit: ${opp['estimated_profit']:.2f} ({opp['profit_margin']:.1f}%)"
+            f"Buy on AMAZON @ £{opp['buy_price']:.2f} → "
+            f"Sell on EBAY @ £{opp['sell_price']:.2f} | "
+            f"Profit: £{opp['estimated_profit']:.2f} ({opp['profit_margin']:.1f}%)"
         )

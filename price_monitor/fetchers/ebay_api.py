@@ -6,36 +6,37 @@ from datetime import datetime, timedelta, timezone
 
 logger = logging.getLogger(__name__)
 
-# Demo price data (GBP) keyed by search term patterns
+# Demo eBay UK prices (GBP) — the sell side, priced above Amazon
+# to represent what buyers pay on eBay vs discounted Amazon listings
 DEMO_DATA = {
     "sony wh-1000xm5": [
-        {"title": "Sony WH-1000XM5 Wireless Noise Cancelling Headphones - Black", "price": 215.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo1"},
-        {"title": "Sony WH-1000XM5 Headphones (Open Box)", "price": 179.00, "condition": "Open Box", "url": "https://www.ebay.co.uk/itm/demo2"},
-        {"title": "Sony WH-1000XM5 - Silver, Brand New Sealed", "price": 224.99, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo3"},
+        {"title": "Sony WH-1000XM5 Wireless Noise Cancelling Headphones - Black", "price": 275.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo1"},
+        {"title": "Sony WH-1000XM5 Headphones (Open Box)", "price": 249.00, "condition": "Open Box", "url": "https://www.ebay.co.uk/itm/demo2"},
+        {"title": "Sony WH-1000XM5 - Silver, Brand New Sealed", "price": 285.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo3"},
     ],
     "airpods pro": [
-        {"title": "Apple AirPods Pro 2nd Gen with MagSafe Case (USB-C)", "price": 174.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo4"},
-        {"title": "Apple AirPods Pro 2nd Generation - Sealed Box", "price": 182.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo5"},
-        {"title": "AirPods Pro Gen 2 - Lightly Used, Excellent Condition", "price": 149.00, "condition": "Used", "url": "https://www.ebay.co.uk/itm/demo6"},
+        {"title": "Apple AirPods Pro 2nd Gen with MagSafe Case (USB-C)", "price": 219.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo4"},
+        {"title": "Apple AirPods Pro 2nd Generation - Sealed Box", "price": 224.99, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo5"},
+        {"title": "AirPods Pro Gen 2 - Lightly Used, Excellent Condition", "price": 195.00, "condition": "Used", "url": "https://www.ebay.co.uk/itm/demo6"},
     ],
     "nintendo switch oled": [
-        {"title": "Nintendo Switch OLED Model - White Joy-Con", "price": 255.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo7"},
-        {"title": "Nintendo Switch OLED - Neon Blue/Red", "price": 262.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo8"},
-        {"title": "Nintendo Switch OLED Bundle + 2 Games", "price": 279.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo9"},
+        {"title": "Nintendo Switch OLED Model - White Joy-Con", "price": 299.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo7"},
+        {"title": "Nintendo Switch OLED - Neon Blue/Red", "price": 309.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo8"},
+        {"title": "Nintendo Switch OLED Bundle + 2 Games", "price": 325.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo9"},
     ],
     "samsung qled 65": [
-        {"title": "Samsung 65\" QN90C Neo QLED 4K Smart TV 2023", "price": 789.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo10"},
-        {"title": "Samsung 65 Inch QLED Q70C 4K UHD", "price": 699.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo11"},
+        {"title": "Samsung 65\" QN90C Neo QLED 4K Smart TV 2023", "price": 849.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo10"},
+        {"title": "Samsung 65 Inch QLED Q70C 4K UHD", "price": 819.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo11"},
     ],
     "rtx 4070": [
-        {"title": "NVIDIA GeForce RTX 4070 12GB GDDR6X - Founders Edition", "price": 419.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo12"},
-        {"title": "ASUS Dual GeForce RTX 4070 OC Edition 12GB", "price": 435.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo13"},
-        {"title": "MSI VENTUS 2X RTX 4070 12G OC", "price": 409.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo14"},
+        {"title": "NVIDIA GeForce RTX 4070 12GB GDDR6X - Founders Edition", "price": 469.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo12"},
+        {"title": "ASUS Dual GeForce RTX 4070 OC Edition 12GB", "price": 479.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo13"},
+        {"title": "MSI VENTUS 2X RTX 4070 12G OC", "price": 459.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo14"},
     ],
     "ipad air": [
-        {"title": "Apple iPad Air 5th Gen 64GB Wi-Fi - Space Grey", "price": 419.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo15"},
-        {"title": "iPad Air 5th Generation 256GB - Blue (Wi-Fi)", "price": 539.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo16"},
-        {"title": "Apple iPad Air 5 64GB - Starlight - Mint Condition", "price": 369.00, "condition": "Used", "url": "https://www.ebay.co.uk/itm/demo17"},
+        {"title": "Apple iPad Air 5th Gen 64GB Wi-Fi - Space Grey", "price": 469.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo15"},
+        {"title": "iPad Air 5th Generation 256GB - Blue (Wi-Fi)", "price": 599.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo16"},
+        {"title": "Apple iPad Air 5 64GB - Starlight - Mint Condition", "price": 439.00, "condition": "Used", "url": "https://www.ebay.co.uk/itm/demo17"},
     ],
 }
 
@@ -142,14 +143,14 @@ class EbayFetcher:
 
     FINDING_URL = "https://svcs.ebay.com/services/search/FindingService/v1"
 
-    # Base sold prices for demo (GBP), slightly below listing prices
+    # Base sold prices for demo (GBP) — reflect eBay sell-side market prices
     _SOLD_BASE = {
-        "sony wh-1000xm5":      (212, "Sony WH-1000XM5 Wireless Noise Cancelling Headphones"),
-        "airpods pro":           (171, "Apple AirPods Pro 2nd Generation (USB-C)"),
-        "nintendo switch oled":  (253, "Nintendo Switch OLED Model Console"),
-        "samsung qled 65":       (781, "Samsung 65\" QLED 4K Smart TV"),
-        "rtx 4070":              (416, "ASUS/MSI GeForce RTX 4070 12GB GDDR6X"),
-        "ipad air":              (415, "Apple iPad Air 5th Generation 64GB Wi-Fi"),
+        "sony wh-1000xm5":      (272, "Sony WH-1000XM5 Wireless Noise Cancelling Headphones"),
+        "airpods pro":           (217, "Apple AirPods Pro 2nd Generation (USB-C)"),
+        "nintendo switch oled":  (301, "Nintendo Switch OLED Model Console"),
+        "samsung qled 65":       (835, "Samsung 65\" QLED 4K Smart TV"),
+        "rtx 4070":              (465, "ASUS/MSI GeForce RTX 4070 12GB GDDR6X"),
+        "ipad air":              (461, "Apple iPad Air 5th Generation 64GB Wi-Fi"),
     }
 
     def get_sold_history(self, keyword, limit=5):
