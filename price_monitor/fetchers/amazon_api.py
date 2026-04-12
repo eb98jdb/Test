@@ -8,36 +8,36 @@ from datetime import datetime, timezone
 
 logger = logging.getLogger(__name__)
 
-# Demo Amazon prices — generally higher than eBay to create clear arbitrage
+# Demo Amazon UK prices (GBP) — generally higher than eBay to show clear arbitrage
 DEMO_DATA = {
     "sony wh-1000xm5": [
-        {"title": "Sony WH-1000XM5 Industry Leading Noise Canceling Headphones", "price": 279.99, "condition": "New", "url": "https://www.amazon.com/dp/B09Y2BKPC7", "asin": "B09Y2BKPC7"},
-        {"title": "Sony WH1000XM5 Wireless Noise Canceling Bluetooth Headphones", "price": 299.00, "condition": "New", "url": "https://www.amazon.com/dp/B0B2BKPC7X", "asin": "B0B2BKPC7X"},
+        {"title": "Sony WH-1000XM5 Industry Leading Noise Cancelling Headphones", "price": 299.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B09Y2BKPC7", "asin": "B09Y2BKPC7"},
+        {"title": "Sony WH1000XM5 Wireless Noise Cancelling Bluetooth Headphones", "price": 319.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B0B2BKPC7X", "asin": "B0B2BKPC7X"},
     ],
     "airpods pro": [
-        {"title": "Apple AirPods Pro (2nd Generation) Wireless Earbuds", "price": 199.00, "condition": "New", "url": "https://www.amazon.com/dp/B0CHWRXH8B", "asin": "B0CHWRXH8B"},
-        {"title": "Apple AirPods Pro 2nd Gen with MagSafe Charging Case", "price": 214.99, "condition": "New", "url": "https://www.amazon.com/dp/B0D1XD1ZV3", "asin": "B0D1XD1ZV3"},
+        {"title": "Apple AirPods Pro (2nd Generation) Wireless Earbuds", "price": 229.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B0CHWRXH8B", "asin": "B0CHWRXH8B"},
+        {"title": "Apple AirPods Pro 2nd Gen with MagSafe Charging Case (USB-C)", "price": 239.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B0D1XD1ZV3", "asin": "B0D1XD1ZV3"},
     ],
     "nintendo switch oled": [
-        {"title": "Nintendo Switch – OLED Model w/ White Joy-Con", "price": 349.99, "condition": "New", "url": "https://www.amazon.com/dp/B098RL6SBJ", "asin": "B098RL6SBJ"},
-        {"title": "Nintendo Switch OLED Model - Neon Blue & Red", "price": 349.99, "condition": "New", "url": "https://www.amazon.com/dp/B098RLW4BH", "asin": "B098RLW4BH"},
+        {"title": "Nintendo Switch – OLED Model w/ White Joy-Con", "price": 299.99, "condition": "New", "url": "https://www.amazon.co.uk/dp/B098RL6SBJ", "asin": "B098RL6SBJ"},
+        {"title": "Nintendo Switch OLED Model - Neon Blue & Red", "price": 299.99, "condition": "New", "url": "https://www.amazon.co.uk/dp/B098RLW4BH", "asin": "B098RLW4BH"},
     ],
     "samsung qled 65": [
-        {"title": "SAMSUNG 65-Inch Class QLED 4K Q70C Series TV", "price": 1097.99, "condition": "New", "url": "https://www.amazon.com/dp/B0BV4BMMG2", "asin": "B0BV4BMMG2"},
-        {"title": "SAMSUNG 65-Inch Neo QLED 4K QN90C Smart TV", "price": 1299.99, "condition": "New", "url": "https://www.amazon.com/dp/B0C2JB5Q8G", "asin": "B0C2JB5Q8G"},
+        {"title": "SAMSUNG 65-Inch Class QLED 4K Q70C Series TV", "price": 899.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B0BV4BMMG2", "asin": "B0BV4BMMG2"},
+        {"title": "SAMSUNG 65-Inch Neo QLED 4K QN90C Smart TV", "price": 999.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B0C2JB5Q8G", "asin": "B0C2JB5Q8G"},
     ],
     "rtx 4070": [
-        {"title": "ASUS Dual GeForce RTX 4070 OC Edition 12GB GDDR6X", "price": 599.99, "condition": "New", "url": "https://www.amazon.com/dp/B0BX3LMQMQ", "asin": "B0BX3LMQMQ"},
-        {"title": "MSI Gaming GeForce RTX 4070 12GB GDRR6X Ventus 2X OC", "price": 569.99, "condition": "New", "url": "https://www.amazon.com/dp/B0BXGN5GMD", "asin": "B0BXGN5GMD"},
+        {"title": "ASUS Dual GeForce RTX 4070 OC Edition 12GB GDDR6X", "price": 489.99, "condition": "New", "url": "https://www.amazon.co.uk/dp/B0BX3LMQMQ", "asin": "B0BX3LMQMQ"},
+        {"title": "MSI Gaming GeForce RTX 4070 12GB GDDR6X Ventus 2X OC", "price": 469.99, "condition": "New", "url": "https://www.amazon.co.uk/dp/B0BXGN5GMD", "asin": "B0BXGN5GMD"},
     ],
     "ipad air": [
-        {"title": "Apple iPad Air (5th Generation): Wi-Fi, 64GB - Space Gray", "price": 499.00, "condition": "New", "url": "https://www.amazon.com/dp/B09V3GFT5G", "asin": "B09V3GFT5G"},
-        {"title": "Apple iPad Air 5th Gen, 256GB, Blue, Wi-Fi", "price": 649.00, "condition": "New", "url": "https://www.amazon.com/dp/B09V3JJT5D", "asin": "B09V3JJT5D"},
+        {"title": "Apple iPad Air (5th Generation): Wi-Fi, 64GB - Space Grey", "price": 499.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B09V3GFT5G", "asin": "B09V3GFT5G"},
+        {"title": "Apple iPad Air 5th Gen, 256GB, Blue, Wi-Fi", "price": 649.00, "condition": "New", "url": "https://www.amazon.co.uk/dp/B09V3JJT5D", "asin": "B09V3JJT5D"},
     ],
 }
 
 DEFAULT_DEMO = [
-    {"title": "Product on Amazon (Demo)", "price": round(random.uniform(60, 600), 2), "condition": "New", "url": "https://www.amazon.com/dp/DEMO", "asin": "DEMO"},
+    {"title": "Product on Amazon UK (Demo)", "price": round(random.uniform(50, 500), 2), "condition": "New", "url": "https://www.amazon.co.uk/dp/DEMO", "asin": "DEMO"},
 ]
 
 ENDPOINTS = {

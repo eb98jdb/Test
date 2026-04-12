@@ -6,41 +6,41 @@ from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
 
-# Demo price data keyed by search term patterns
+# Demo price data (GBP) keyed by search term patterns
 DEMO_DATA = {
     "sony wh-1000xm5": [
-        {"title": "Sony WH-1000XM5 Wireless Noise Canceling Headphones - Black", "price": 248.00, "condition": "New", "url": "https://www.ebay.com/itm/demo1"},
-        {"title": "Sony WH-1000XM5 Headphones (Open Box)", "price": 198.00, "condition": "Open Box", "url": "https://www.ebay.com/itm/demo2"},
-        {"title": "Sony WH-1000XM5 - Silver, Brand New Sealed", "price": 259.99, "condition": "New", "url": "https://www.ebay.com/itm/demo3"},
+        {"title": "Sony WH-1000XM5 Wireless Noise Cancelling Headphones - Black", "price": 215.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo1"},
+        {"title": "Sony WH-1000XM5 Headphones (Open Box)", "price": 179.00, "condition": "Open Box", "url": "https://www.ebay.co.uk/itm/demo2"},
+        {"title": "Sony WH-1000XM5 - Silver, Brand New Sealed", "price": 224.99, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo3"},
     ],
     "airpods pro": [
-        {"title": "Apple AirPods Pro 2nd Gen with MagSafe Case (USB-C)", "price": 172.00, "condition": "New", "url": "https://www.ebay.com/itm/demo4"},
-        {"title": "Apple AirPods Pro 2nd Generation - Sealed Box", "price": 183.50, "condition": "New", "url": "https://www.ebay.com/itm/demo5"},
-        {"title": "AirPods Pro Gen 2 - Lightly Used, Excellent Condition", "price": 148.00, "condition": "Used", "url": "https://www.ebay.com/itm/demo6"},
+        {"title": "Apple AirPods Pro 2nd Gen with MagSafe Case (USB-C)", "price": 174.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo4"},
+        {"title": "Apple AirPods Pro 2nd Generation - Sealed Box", "price": 182.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo5"},
+        {"title": "AirPods Pro Gen 2 - Lightly Used, Excellent Condition", "price": 149.00, "condition": "Used", "url": "https://www.ebay.co.uk/itm/demo6"},
     ],
     "nintendo switch oled": [
-        {"title": "Nintendo Switch OLED Model - White Joy-Con", "price": 295.00, "condition": "New", "url": "https://www.ebay.com/itm/demo7"},
-        {"title": "Nintendo Switch OLED - Neon Blue/Red", "price": 310.00, "condition": "New", "url": "https://www.ebay.com/itm/demo8"},
-        {"title": "Nintendo Switch OLED Bundle + 2 Games", "price": 335.00, "condition": "New", "url": "https://www.ebay.com/itm/demo9"},
+        {"title": "Nintendo Switch OLED Model - White Joy-Con", "price": 255.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo7"},
+        {"title": "Nintendo Switch OLED - Neon Blue/Red", "price": 262.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo8"},
+        {"title": "Nintendo Switch OLED Bundle + 2 Games", "price": 279.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo9"},
     ],
     "samsung qled 65": [
-        {"title": "Samsung 65\" QN90C Neo QLED 4K Smart TV 2023", "price": 978.00, "condition": "New", "url": "https://www.ebay.com/itm/demo10"},
-        {"title": "Samsung 65 Inch QLED Q70C 4K UHD", "price": 849.00, "condition": "New", "url": "https://www.ebay.com/itm/demo11"},
+        {"title": "Samsung 65\" QN90C Neo QLED 4K Smart TV 2023", "price": 789.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo10"},
+        {"title": "Samsung 65 Inch QLED Q70C 4K UHD", "price": 699.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo11"},
     ],
     "rtx 4070": [
-        {"title": "NVIDIA GeForce RTX 4070 12GB GDDR6X - Founders Edition", "price": 535.00, "condition": "New", "url": "https://www.ebay.com/itm/demo12"},
-        {"title": "ASUS Dual GeForce RTX 4070 OC Edition 12GB", "price": 549.99, "condition": "New", "url": "https://www.ebay.com/itm/demo13"},
-        {"title": "MSI VENTUS 2X RTX 4070 12G OC", "price": 519.00, "condition": "New", "url": "https://www.ebay.com/itm/demo14"},
+        {"title": "NVIDIA GeForce RTX 4070 12GB GDDR6X - Founders Edition", "price": 419.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo12"},
+        {"title": "ASUS Dual GeForce RTX 4070 OC Edition 12GB", "price": 435.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo13"},
+        {"title": "MSI VENTUS 2X RTX 4070 12G OC", "price": 409.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo14"},
     ],
     "ipad air": [
-        {"title": "Apple iPad Air 5th Gen 64GB Wi-Fi - Space Gray", "price": 449.00, "condition": "New", "url": "https://www.ebay.com/itm/demo15"},
-        {"title": "iPad Air 5th Generation 256GB - Blue (Wi-Fi)", "price": 579.00, "condition": "New", "url": "https://www.ebay.com/itm/demo16"},
-        {"title": "Apple iPad Air 5 64GB - Starlight - Mint Condition", "price": 389.00, "condition": "Used", "url": "https://www.ebay.com/itm/demo17"},
+        {"title": "Apple iPad Air 5th Gen 64GB Wi-Fi - Space Grey", "price": 419.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo15"},
+        {"title": "iPad Air 5th Generation 256GB - Blue (Wi-Fi)", "price": 539.00, "condition": "New", "url": "https://www.ebay.co.uk/itm/demo16"},
+        {"title": "Apple iPad Air 5 64GB - Starlight - Mint Condition", "price": 369.00, "condition": "Used", "url": "https://www.ebay.co.uk/itm/demo17"},
     ],
 }
 
 DEFAULT_DEMO = [
-    {"title": "Item on eBay (Demo)", "price": round(random.uniform(50, 500), 2), "condition": "New", "url": "https://www.ebay.com/itm/demo99"},
+    {"title": "Item on eBay UK (Demo)", "price": round(random.uniform(40, 400), 2), "condition": "New", "url": "https://www.ebay.co.uk/itm/demo99"},
 ]
 
 
@@ -88,6 +88,7 @@ class EbayFetcher:
         headers = {
             "Authorization": f"Bearer {token}",
             "Content-Type": "application/json",
+            "X-EBAY-C-MARKETPLACE-ID": "EBAY_GB",
         }
         params = {
             "q": keyword,

@@ -9,13 +9,14 @@ DEFAULT_CONFIG = {
     "amazon_access_key": "",
     "amazon_secret_key": "",
     "amazon_associate_tag": "",
-    "amazon_country": "US",
+    "amazon_country": "UK",
+    "currency_symbol": "£",
     "check_interval_minutes": 30,
     "min_profit_margin": 10.0,
-    "min_profit_amount": 5.0,
-    "ebay_seller_fee_pct": 13.25,
+    "min_profit_amount": 4.0,
+    "ebay_seller_fee_pct": 12.8,
     "amazon_seller_fee_pct": 15.0,
-    "shipping_cost_estimate": 5.0,
+    "shipping_cost_estimate": 4.0,
     "demo_mode": True
 }
 

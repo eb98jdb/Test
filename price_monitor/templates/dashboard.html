@@ -50,10 +50,10 @@
         <div class="d-flex align-items-center justify-content-between">
           <div>
             <p class="text-muted small mb-1">Best Profit</p>
-            <h2 class="fw-bold mb-0 text-success" id="stat-best">${{ "%.2f"|format(stats.best_profit) }}</h2>
+            <h2 class="fw-bold mb-0 text-success" id="stat-best">{{ config.currency_symbol }}{{ "%.2f"|format(stats.best_profit) }}</h2>
           </div>
           <div class="stat-icon bg-success-subtle text-success">
-            <i class="bi bi-currency-dollar"></i>
+            <i class="bi bi-currency-pound"></i>
           </div>
         </div>
       </div>
@@ -157,7 +157,7 @@
               <span class="badge platform-badge-amazon">Amazon</span>
               {% endif %}
             </td>
-            <td class="text-danger fw-bold">${{ "%.2f"|format(opp.buy_price) }}</td>
+            <td class="text-danger fw-bold">{{ config.currency_symbol }}{{ "%.2f"|format(opp.buy_price) }}</td>
             <td>
               {% if opp.sell_platform == 'ebay' %}
               <span class="badge platform-badge-ebay">eBay</span>
@@ -165,9 +165,9 @@
               <span class="badge platform-badge-amazon">Amazon</span>
               {% endif %}
             </td>
-            <td>${{ "%.2f"|format(opp.sell_price) }}</td>
+            <td>{{ config.currency_symbol }}{{ "%.2f"|format(opp.sell_price) }}</td>
             <td class="fw-bold text-success">
-              <i class="bi bi-arrow-up-short"></i>${{ "%.2f"|format(opp.estimated_profit) }}
+              <i class="bi bi-arrow-up-short"></i>{{ config.currency_symbol }}{{ "%.2f"|format(opp.estimated_profit) }}
             </td>
             <td>
               {% set margin = opp.profit_margin %}
@@ -270,13 +270,14 @@ document.getElementById('checkNowBtn').addEventListener('click', function() {
 });
 
 // Auto-refresh stats every 60 seconds
+const currencySymbol = {{ config.currency_symbol | tojson }};
 setInterval(() => {
   fetch('/api/stats')
     .then(r => r.json())
     .then(s => {
       document.getElementById('stat-products').textContent = s.total_products;
       document.getElementById('stat-opps').textContent = s.total_opportunities;
-      document.getElementById('stat-best').textContent = '$' + s.best_profit.toFixed(2);
+      document.getElementById('stat-best').textContent = currencySymbol + s.best_profit.toFixed(2);
       document.getElementById('stat-24h').textContent = s.recent_24h;
     });
 }, 60000);
