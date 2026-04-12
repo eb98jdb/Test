@@ -97,6 +97,14 @@ def get_active_products():
         return [dict(r) for r in rows]
 
 
+def get_product_by_id(product_id):
+    with get_conn() as conn:
+        row = conn.execute(
+            "SELECT * FROM products WHERE id = ?", (product_id,)
+        ).fetchone()
+        return dict(row) if row else None
+
+
 def add_product(name, amazon_search, ebay_search):
     with get_conn() as conn:
         conn.execute(

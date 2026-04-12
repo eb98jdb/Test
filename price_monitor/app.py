@@ -166,6 +166,17 @@ def api_price_history(product_id):
     return jsonify(db.get_price_history(product_id))
 
 
+@app.route('/api/ebay-sold-history/<int:product_id>')
+def api_ebay_sold_history(product_id):
+    product = db.get_product_by_id(product_id)
+    if not product:
+        return jsonify({'error': 'Product not found'}), 404
+    conf = cfg.load_config()
+    ebay = EbayFetcher(conf)
+    history = ebay.get_sold_history(product['ebay_search'])
+    return jsonify(history)
+
+
 @app.route('/api/stats')
 def api_stats():
     return jsonify(db.get_stats())
