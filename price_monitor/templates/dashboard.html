@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <div>
+    <h1 class="h3 mb-0 fw-bold">Arbitrage Dashboard</h1>
+    <p class="text-muted mb-0 small">Opportunities sorted by most recently detected</p>
+  </div>
+  <button id="checkNowBtn" class="btn btn-primary">
+    <i class="bi bi-arrow-clockwise me-1"></i> Check Prices Now
+  </button>
+</div>
+
+<!-- Stats cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <p class="text-muted small mb-1">Active Products</p>
+            <h2 class="fw-bold mb-0" id="stat-products">{{ stats.total_products }}</h2>
+          </div>
+          <div class="stat-icon bg-primary-subtle text-primary">
+            <i class="bi bi-box-seam"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <p class="text-muted small mb-1">Opportunities Found</p>
+            <h2 class="fw-bold mb-0" id="stat-opps">{{ stats.total_opportunities }}</h2>
+          </div>
+          <div class="stat-icon bg-success-subtle text-success">
+            <i class="bi bi-lightning-charge"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <p class="text-muted small mb-1">Best Profit</p>
+            <h2 class="fw-bold mb-0 text-success" id="stat-best">{{ config.currency_symbol }}{{ "%.2f"|format(stats.best_profit) }}</h2>
+          </div>
+          <div class="stat-icon bg-success-subtle text-success">
+            <i class="bi bi-currency-pound"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-xl-3">
+    <div class="card stat-card border-0 shadow-sm h-100">
+      <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between">
+          <div>
+            <p class="text-muted small mb-1">Last 24h Alerts</p>
+            <h2 class="fw-bold mb-0" id="stat-24h">{{ stats.recent_24h }}</h2>
+          </div>
+          <div class="stat-icon bg-warning-subtle text-warning">
+            <i class="bi bi-bell"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Filter bar -->
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body py-2">
+    <div class="row g-2 align-items-center">
+      <div class="col-auto">
+        <label class="form-label mb-0 small fw-semibold">Min Margin %</label>
+      </div>
+      <div class="col-auto">
+        <input type="number" id="filterMargin" class="form-control form-control-sm" value="0" min="0" max="100" style="width:80px" />
+      </div>
+      <div class="col-auto">
+        <label class="form-label mb-0 small fw-semibold">Buy From</label>
+      </div>
+      <div class="col-auto">
+        <select id="filterBuy" class="form-select form-select-sm">
+          <option value="">Any</option>
+          <option value="ebay">eBay</option>
+          <option value="amazon">Amazon</option>
+        </select>
+      </div>
+      <div class="col-auto">
+        <label class="form-label mb-0 small fw-semibold">Sell On</label>
+      </div>
+      <div class="col-auto">
+        <select id="filterSell" class="form-select form-select-sm">
+          <option value="">Any</option>
+          <option value="ebay">eBay</option>
+          <option value="amazon">Amazon</option>
+        </select>
+      </div>
+      <div class="col-auto ms-auto">
+        <button class="btn btn-sm btn-outline-secondary" onclick="applyFilters()">
+          <i class="bi bi-funnel me-1"></i>Filter
+        </button>
+        <button class="btn btn-sm btn-outline-secondary ms-1" onclick="clearFilters()">
+          <i class="bi bi-x me-1"></i>Clear
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Opportunities table -->
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-transparent border-0 pt-3 pb-0 px-4">
+    <h5 class="fw-semibold mb-0">
+      <i class="bi bi-lightning-charge-fill text-warning me-2"></i>
+      Arbitrage Opportunities
+    </h5>
+  </div>
+  <div class="card-body p-0">
+    {% if opportunities %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0" id="oppsTable">
+        <thead class="table-light">
+          <tr>
+            <th class="ps-4">Product</th>
+            <th>Buy From</th>
+            <th>Buy Price</th>
+            <th>Sell On</th>
+            <th>Sell Price</th>
+            <th>Profit (£ / %)</th>
+            <th>Detected</th>
+            <th>eBay Sales History</th>
+            <th>Links</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for opp in opportunities %}
+          <tr class="opp-row"
+              data-margin="{{ opp.profit_margin }}"
+              data-buy="{{ opp.buy_platform }}"
+              data-sell="{{ opp.sell_platform }}">
+            <td class="ps-4 fw-semibold">{{ opp.product_name }}</td>
+            <td>
+              {% if opp.buy_platform == 'ebay' %}
+              <span class="badge platform-badge-ebay">eBay</span>
+              {% else %}
+              <span class="badge platform-badge-amazon">Amazon</span>
+              {% endif %}
+            </td>
+            <td class="text-danger fw-bold">{{ config.currency_symbol }}{{ "%.2f"|format(opp.buy_price) }}</td>
+            <td>
+              {% if opp.sell_platform == 'ebay' %}
+              <span class="badge platform-badge-ebay">eBay</span>
+              {% else %}
+              <span class="badge platform-badge-amazon">Amazon</span>
+              {% endif %}
+            </td>
+            <td>{{ config.currency_symbol }}{{ "%.2f"|format(opp.sell_price) }}</td>
+            <td>
+              <div class="fw-bold text-success mb-1">
+                <i class="bi bi-arrow-up-short"></i>{{ config.currency_symbol }}{{ "%.2f"|format(opp.estimated_profit) }}
+              </div>
+              {% set margin = opp.profit_margin %}
+              {% if margin >= 30 %}
+                <span class="badge bg-success fs-badge">{{ "%.1f"|format(margin) }}%</span>
+              {% elif margin >= 15 %}
+                <span class="badge bg-warning text-dark fs-badge">{{ "%.1f"|format(margin) }}%</span>
+              {% else %}
+                <span class="badge bg-secondary fs-badge">{{ "%.1f"|format(margin) }}%</span>
+              {% endif %}
+            </td>
+            <td class="text-muted small">{{ opp.detected_at[:16] }}</td>
+            <td>
+              <button class="btn btn-xs btn-outline-info"
+                      data-bs-toggle="modal"
+                      data-bs-target="#ebayHistoryModal"
+                      data-product-id="{{ opp.product_id }}"
+                      data-product-name="{{ opp.product_name }}">
+                <i class="bi bi-clock-history me-1"></i>History
+              </button>
+            </td>
+            <td>
+              {% if opp.buy_url %}
+              <a href="{{ opp.buy_url }}" target="_blank" class="btn btn-xs btn-outline-primary me-1" title="Buy listing">
+                <i class="bi bi-cart me-1"></i>Buy
+              </a>
+              {% endif %}
+              {% if opp.sell_url %}
+              <a href="{{ opp.sell_url }}" target="_blank" class="btn btn-xs btn-outline-secondary" title="Compare sell price">
+                <i class="bi bi-tags me-1"></i>Sell
+              </a>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="bi bi-search display-4 d-block mb-3"></i>
+      <h5>No opportunities found yet</h5>
+      <p class="mb-3">Click <strong>Check Prices Now</strong> to scan your products.</p>
+      <a href="{{ url_for('products') }}" class="btn btn-outline-primary btn-sm">
+        <i class="bi bi-plus me-1"></i>Add Products
+      </a>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- eBay Sold History Modal -->
+<div class="modal fade" id="ebayHistoryModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header border-0">
+        <div>
+          <h5 class="modal-title fw-bold mb-0">
+            <i class="bi bi-clock-history text-info me-2"></i>eBay Sales History
+          </h5>
+          <p class="text-muted small mb-0" id="historyProductName"></p>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+              <tr>
+                <th class="ps-4">Date Sold</th>
+                <th>Sold Price</th>
+                <th>Item Title</th>
+                <th class="pe-4">Link</th>
+              </tr>
+            </thead>
+            <tbody id="historyTableBody">
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">
+                  <div class="spinner-border spinner-border-sm me-2"></div>Loading…
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer border-0 bg-light rounded-bottom small text-muted">
+        <i class="bi bi-info-circle me-1"></i>
+        Showing the last 5 completed (sold) listings on eBay UK for this product.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Checking spinner overlay -->
+<div id="checkingOverlay" class="checking-overlay d-none">
+  <div class="text-center text-white">
+    <div class="spinner-border mb-3" style="width:3rem;height:3rem"></div>
+    <h5>Checking prices…</h5>
+    <p class="small opacity-75">This may take a moment</p>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function applyFilters() {
+  const minMargin = parseFloat(document.getElementById('filterMargin').value) || 0;
+  const buyFilter = document.getElementById('filterBuy').value;
+  const sellFilter = document.getElementById('filterSell').value;
+
+  document.querySelectorAll('.opp-row').forEach(row => {
+    const margin = parseFloat(row.dataset.margin);
+    const buy = row.dataset.buy;
+    const sell = row.dataset.sell;
+    const show = margin >= minMargin &&
+                 (buyFilter === '' || buy === buyFilter) &&
+                 (sellFilter === '' || sell === sellFilter);
+    row.style.display = show ? '' : 'none';
+  });
+}
+
+function clearFilters() {
+  document.getElementById('filterMargin').value = '0';
+  document.getElementById('filterBuy').value = '';
+  document.getElementById('filterSell').value = '';
+  document.querySelectorAll('.opp-row').forEach(r => r.style.display = '');
+}
+
+document.getElementById('checkNowBtn').addEventListener('click', function() {
+  const btn = this;
+  const overlay = document.getElementById('checkingOverlay');
+  btn.disabled = true;
+  overlay.classList.remove('d-none');
+
+  fetch('/api/check-now', { method: 'POST' })
+    .then(r => r.json())
+    .then(data => {
+      overlay.classList.add('d-none');
+      btn.disabled = false;
+      if (data.success) {
+        location.reload();
+      } else {
+        alert('Error: ' + data.message);
+      }
+    })
+    .catch(() => {
+      overlay.classList.add('d-none');
+      btn.disabled = false;
+      alert('Request failed. Is the server running?');
+    });
+});
+
+// eBay Sold History modal
+const historyModal = document.getElementById('ebayHistoryModal');
+historyModal.addEventListener('show.bs.modal', function(event) {
+  const btn = event.relatedTarget;
+  const productId = btn.dataset.productId;
+  const productName = btn.dataset.productName;
+
+  document.getElementById('historyProductName').textContent = productName;
+  const tbody = document.getElementById('historyTableBody');
+  tbody.innerHTML = `<tr><td colspan="4" class="text-center py-4 text-muted">
+    <div class="spinner-border spinner-border-sm me-2"></div>Loading…</td></tr>`;
+
+  fetch(`/api/ebay-sold-history/${productId}`)
+    .then(r => r.json())
+    .then(data => {
+      if (!Array.isArray(data) || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No sold history found.</td></tr>';
+        return;
+      }
+      const sym = {{ config.currency_symbol | tojson }};
+      tbody.innerHTML = data.map((item, i) => `
+        <tr>
+          <td class="ps-4 text-muted small">${item.date}</td>
+          <td class="fw-bold text-success">${sym}${item.price.toFixed(2)}</td>
+          <td class="small">${item.title}</td>
+          <td class="pe-4">
+            ${item.url
+              ? `<a href="${item.url}" target="_blank" class="btn btn-xs btn-outline-primary">
+                   <i class="bi bi-box-arrow-up-right me-1"></i>View
+                 </a>`
+              : '—'}
+          </td>
+        </tr>`).join('');
+    })
+    .catch(() => {
+      tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-3">Failed to load history.</td></tr>';
+    });
+});
+
+// Auto-refresh stats every 60 seconds
+const currencySymbol = {{ config.currency_symbol | tojson }};
+setInterval(() => {
+  fetch('/api/stats')
+    .then(r => r.json())
+    .then(s => {
+      document.getElementById('stat-products').textContent = s.total_products;
+      document.getElementById('stat-opps').textContent = s.total_opportunities;
+      document.getElementById('stat-best').textContent = currencySymbol + s.best_profit.toFixed(2);
+      document.getElementById('stat-24h').textContent = s.recent_24h;
+    });
+}, 60000);
+</script>
+{% endblock %}

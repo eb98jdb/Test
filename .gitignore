@@ -10,3 +10,7 @@ kids_news_*.html
 .venv/
 venv/
 env/
+
+# Price monitor runtime files (generated at runtime, not source)
+price_monitor/price_monitor.db
+price_monitor/config.json

@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h1 class="h3 mb-0 fw-bold">Settings</h1>
+  <p class="text-muted mb-0 small">Configure API credentials, fees, and monitoring intervals</p>
+</div>
+
+<form method="POST" action="{{ url_for('settings') }}">
+<div class="row g-4">
+
+  <!-- Left column -->
+  <div class="col-lg-6">
+
+    <!-- Demo Mode -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 pb-0">
+        <h5 class="fw-semibold mb-0"><i class="bi bi-flask me-2 text-warning"></i>Mode</h5>
+      </div>
+      <div class="card-body">
+        <div class="form-check form-switch">
+          <input class="form-check-input" type="checkbox" name="demo_mode" id="demoMode"
+                 {{ 'checked' if config.demo_mode }} />
+          <label class="form-check-label fw-semibold" for="demoMode">Demo Mode (no API keys needed)</label>
+        </div>
+        <p class="text-muted small mt-2 mb-0">
+          When enabled, the app uses realistic sample data so you can explore all features
+          immediately. Disable once you have live API credentials.
+        </p>
+      </div>
+    </div>
+
+    <!-- eBay API -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 pb-0">
+        <h5 class="fw-semibold mb-0">
+          <span class="badge platform-badge-ebay me-2">eBay</span> API Credentials
+        </h5>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-info small py-2 mb-3">
+          <i class="bi bi-info-circle me-1"></i>
+          Register free at
+          <a href="https://developer.ebay.com" target="_blank">developer.ebay.com</a>
+          → My Account → Application Keys. Use the <strong>Production</strong> App ID and Cert ID.
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">App ID (Client ID)</label>
+          <input type="text" name="ebay_app_id" class="form-control font-monospace"
+                 value="{{ config.ebay_app_id }}"
+                 placeholder="YourName-AppName-PRD-..." autocomplete="off" />
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-semibold">Cert ID (Client Secret)</label>
+          <input type="password" name="ebay_cert_id" class="form-control font-monospace"
+                 value="{{ config.ebay_cert_id }}"
+                 placeholder="PRD-..." autocomplete="off" />
+        </div>
+      </div>
+    </div>
+
+    <!-- Amazon PA API -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 pb-0">
+        <h5 class="fw-semibold mb-0">
+          <span class="badge platform-badge-amazon me-2">Amazon</span> PA API Credentials
+        </h5>
+      </div>
+      <div class="card-body">
+        <div class="alert alert-info small py-2 mb-3">
+          <i class="bi bi-info-circle me-1"></i>
+          Requires an <a href="https://affiliate-program.amazon.com" target="_blank">Amazon Associates</a>
+          account. Once approved, generate PA API keys at
+          <a href="https://affiliate-program.amazon.com/assoc_credentials/home" target="_blank">affiliate-program.amazon.com/assoc_credentials</a>.
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Access Key</label>
+          <input type="text" name="amazon_access_key" class="form-control font-monospace"
+                 value="{{ config.amazon_access_key }}"
+                 placeholder="AKIAIOSFODNN7EXAMPLE" autocomplete="off" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Secret Key</label>
+          <input type="password" name="amazon_secret_key" class="form-control font-monospace"
+                 value="{{ config.amazon_secret_key }}"
+                 placeholder="wJalrXUtnFEMI/K7MDENG/..." autocomplete="off" />
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Associate Tag</label>
+          <input type="text" name="amazon_associate_tag" class="form-control font-monospace"
+                 value="{{ config.amazon_associate_tag }}"
+                 placeholder="mystore-20" autocomplete="off" />
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-semibold">Marketplace</label>
+          <select name="amazon_country" class="form-select">
+            {% for code, label in [('US','United States'),('UK','United Kingdom'),
+                                   ('DE','Germany'),('CA','Canada'),('JP','Japan'),('AU','Australia')] %}
+            <option value="{{ code }}" {{ 'selected' if config.amazon_country == code }}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Right column -->
+  <div class="col-lg-6">
+
+    <!-- Monitoring -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 pb-0">
+        <h5 class="fw-semibold mb-0"><i class="bi bi-clock me-2 text-primary"></i>Monitoring</h5>
+      </div>
+      <div class="card-body">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Check Interval (minutes)</label>
+          <input type="number" name="check_interval_minutes" class="form-control"
+                 value="{{ config.check_interval_minutes }}" min="5" max="1440" />
+          <div class="form-text">How often to automatically fetch prices. Minimum 5 minutes.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Minimum Profit Margin (%)</label>
+          <input type="number" name="min_profit_margin" class="form-control"
+                 value="{{ config.min_profit_margin }}" min="0" max="100" step="0.5" />
+          <div class="form-text">Only report opportunities above this margin.</div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-semibold">Minimum Profit Amount ({{ config.currency_symbol }})</label>
+          <input type="number" name="min_profit_amount" class="form-control"
+                 value="{{ config.min_profit_amount }}" min="0" step="0.50" />
+          <div class="form-text">Only report opportunities above this profit amount.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fee configuration -->
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header bg-transparent border-0 pt-3 pb-0">
+        <h5 class="fw-semibold mb-0"><i class="bi bi-percent me-2 text-secondary"></i>Fee & Cost Assumptions</h5>
+      </div>
+      <div class="card-body">
+        <p class="text-muted small mb-3">
+          You buy on Amazon and sell on eBay UK. Only eBay selling fees apply.
+          Adjust if your account has different rates or category-specific fees.
+        </p>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">eBay Seller Fee (%)</label>
+          <input type="number" name="ebay_seller_fee_pct" class="form-control"
+                 value="{{ config.ebay_seller_fee_pct }}" min="0" max="30" step="0.05" />
+          <div class="form-text">Final value fee. Typical UK rate: 12.8% + £0.30 fixed per order (already built in).</div>
+        </div>
+        <div class="mb-0">
+          <label class="form-label fw-semibold">Shipping Cost Estimate ({{ config.currency_symbol }})</label>
+          <input type="number" name="shipping_cost_estimate" class="form-control"
+                 value="{{ config.shipping_cost_estimate }}" min="0" step="0.50" />
+          <div class="form-text">
+            Applied both inbound (buy) and outbound (resell) — total shipping deducted is 2×.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Profit formula -->
+    <div class="card border-0 shadow-sm bg-light mb-4">
+      <div class="card-body small text-muted">
+        <h6 class="fw-semibold text-dark mb-2"><i class="bi bi-calculator me-1"></i>Profit Formula</h6>
+        <code class="d-block mb-1">profit = ebay_price × (1 − ebay_fee%) − £0.30 − amazon_price − (2 × shipping)</code>
+        <code class="d-block mb-1">margin = profit / amazon_price × 100</code>
+        <p class="mb-0 mt-2">
+          Strategy: <strong>buy on Amazon</strong> (cheapest listing) → <strong>sell on eBay UK</strong> (highest current listing).
+          The £0.30 eBay fixed fee per order and shipping costs both ways are always deducted.
+        </p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="d-flex gap-2 mt-2">
+  <button type="submit" class="btn btn-primary">
+    <i class="bi bi-save me-1"></i>Save Settings
+  </button>
+  <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
+</div>
+</form>
+{% endblock %}
