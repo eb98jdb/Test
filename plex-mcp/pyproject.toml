@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "plex-mcp"
+version = "1.0.0"
+description = "MCP server for Plex movie and TV recommendations"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.0.0",
+    "plexapi>=4.15.0",
+    "httpx>=0.27.0",
+]
+
+[project.scripts]
+plex-mcp = "plex_mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/plex_mcp"]

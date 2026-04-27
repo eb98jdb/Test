@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "plex": {
+      "command": "docker",
+      "args": [
+        "exec", "-i", "plex-mcp",
+        "plex-mcp"
+      ]
+    }
+  }
+}
