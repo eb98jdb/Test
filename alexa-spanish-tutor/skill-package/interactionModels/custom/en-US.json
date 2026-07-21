@@ -1,0 +1,265 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "spanish morning",
+      "intents": [
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.YesIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NoIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.RepeatIntent",
+          "samples": []
+        },
+        {
+          "name": "RepeatWordIntent",
+          "slots": [
+            {
+              "name": "SpanishWord",
+              "type": "LIST_OF_SPANISH_WORDS"
+            }
+          ],
+          "samples": [
+            "{SpanishWord}",
+            "the word is {SpanishWord}",
+            "is it {SpanishWord}",
+            "i think it is {SpanishWord}",
+            "i say {SpanishWord}",
+            "repeat {SpanishWord}"
+          ]
+        }
+      ],
+      "types": [
+        {
+          "name": "LIST_OF_SPANISH_WORDS",
+          "values": [
+            {
+              "name": {
+                "value": "hola"
+              }
+            },
+            {
+              "name": {
+                "value": "gracias"
+              }
+            },
+            {
+              "name": {
+                "value": "por favor"
+              }
+            },
+            {
+              "name": {
+                "value": "buenos días"
+              }
+            },
+            {
+              "name": {
+                "value": "adiós"
+              }
+            },
+            {
+              "name": {
+                "value": "sí"
+              }
+            },
+            {
+              "name": {
+                "value": "no"
+              }
+            },
+            {
+              "name": {
+                "value": "agua"
+              }
+            },
+            {
+              "name": {
+                "value": "comida"
+              }
+            },
+            {
+              "name": {
+                "value": "casa"
+              }
+            },
+            {
+              "name": {
+                "value": "amigo"
+              }
+            },
+            {
+              "name": {
+                "value": "familia"
+              }
+            },
+            {
+              "name": {
+                "value": "trabajo"
+              }
+            },
+            {
+              "name": {
+                "value": "tiempo"
+              }
+            },
+            {
+              "name": {
+                "value": "día"
+              }
+            },
+            {
+              "name": {
+                "value": "noche"
+              }
+            },
+            {
+              "name": {
+                "value": "bueno"
+              }
+            },
+            {
+              "name": {
+                "value": "malo"
+              }
+            },
+            {
+              "name": {
+                "value": "grande"
+              }
+            },
+            {
+              "name": {
+                "value": "pequeño"
+              }
+            },
+            {
+              "name": {
+                "value": "hoy"
+              }
+            },
+            {
+              "name": {
+                "value": "mañana"
+              }
+            },
+            {
+              "name": {
+                "value": "ayer"
+              }
+            },
+            {
+              "name": {
+                "value": "dinero"
+              }
+            },
+            {
+              "name": {
+                "value": "calle"
+              }
+            },
+            {
+              "name": {
+                "value": "ciudad"
+              }
+            },
+            {
+              "name": {
+                "value": "libro"
+              }
+            },
+            {
+              "name": {
+                "value": "perro"
+              }
+            },
+            {
+              "name": {
+                "value": "gato"
+              }
+            },
+            {
+              "name": {
+                "value": "coche"
+              }
+            },
+            {
+              "name": {
+                "value": "feliz"
+              }
+            },
+            {
+              "name": {
+                "value": "cansado"
+              }
+            },
+            {
+              "name": {
+                "value": "hambre"
+              }
+            },
+            {
+              "name": {
+                "value": "por qué"
+              }
+            },
+            {
+              "name": {
+                "value": "porque"
+              }
+            },
+            {
+              "name": {
+                "value": "ahora"
+              }
+            },
+            {
+              "name": {
+                "value": "siempre"
+              }
+            },
+            {
+              "name": {
+                "value": "nunca"
+              }
+            },
+            {
+              "name": {
+                "value": "ayuda"
+              }
+            },
+            {
+              "name": {
+                "value": "perdón"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
