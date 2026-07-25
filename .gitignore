@@ -6,6 +6,10 @@ __pycache__/
 # Generated output
 kids_news_*.html
 
+# Delay Repay: never commit personal tickets or generated claims
+*.pdf
+claim*.json
+
 # Virtual environments
 .venv/
 venv/

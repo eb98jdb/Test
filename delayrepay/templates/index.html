@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block body %}
+  {% if error %}<div class="error">{{ error }}</div>{% endif %}
+  <div class="card">
+    <h2>1. Your delayed journey</h2>
+    <p class="muted">Upload the PDF e-ticket you were emailed, or paste its text.
+    Tell us how late you arrived and we'll work out which operator to claim from
+    and roughly how much you're owed.</p>
+    <form method="post" action="{{ url_for('analyze') }}" enctype="multipart/form-data">
+      <label for="ticket">PDF ticket</label>
+      <input type="file" id="ticket" name="ticket" accept="application/pdf">
+
+      <label for="ticket_text">…or paste the ticket details</label>
+      <textarea id="ticket_text" name="ticket_text" placeholder="e.g. Off-Peak Return, London Euston to Manchester Piccadilly, 12/07/2026, £93.40"></textarea>
+
+      <div class="row">
+        <div>
+          <label for="delay">Minutes late on arrival</label>
+          <input type="number" id="delay" name="delay" min="0" value="0" required>
+        </div>
+        <div>
+          <label for="operator">Operator (optional — auto-detected)</label>
+          <select id="operator" name="operator">
+            <option value="">Auto-detect</option>
+            {% for op in operators %}<option value="{{ op.key }}">{{ op.name }}</option>{% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <h2 style="margin-top:22px">2. Your details (for the claim form)</h2>
+      <div class="row">
+        <div><label for="name">Full name</label><input id="name" name="name"></div>
+        <div><label for="email">Email</label><input id="email" name="email" type="email"></div>
+        <div><label for="postcode">Postcode</label><input id="postcode" name="postcode"></div>
+      </div>
+
+      <p style="margin-top:22px"><button class="btn" type="submit">Prepare my claim →</button></p>
+    </form>
+  </div>
+{% endblock %}

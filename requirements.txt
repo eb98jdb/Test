@@ -1,1 +1,18 @@
+# Core web UI
+Flask>=3.0
+
+# PDF text extraction (reading the e-ticket's text layer)
+pypdf>=4.0
+
+# --- Optional: OCR fallback for scanned/photographed PDFs ---
+# Needs the system binaries `poppler` (pdftoppm) and `tesseract` on PATH.
+# pdf2image>=1.17
+# pytesseract>=0.3.10
+# Pillow>=10.0
+
+# --- Optional: 2D (Aztec) barcode decoding ---
+# Needs the system `zbar` library.
+# pyzbar>=0.1.9
+
+# The original daily-kids-news generator in this repo also uses:
 anthropic>=0.40.0

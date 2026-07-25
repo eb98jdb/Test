@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block body %}
+  <div class="card">
+    <h2>Ticket we read</h2>
+    <div class="kv">
+      <div>Journey</div><div>{{ ticket.origin_name or ticket.origin_crs or '—' }} → {{ ticket.destination_name or ticket.destination_crs or '—' }}</div>
+      <div>Ticket type</div><div>{{ ticket.ticket_type or 'unknown' }} ({{ ticket.ticket_class or 'Standard' }})</div>
+      <div>Price</div><div>{% if ticket.price %}£{{ '%.2f'|format(ticket.price) }}{% else %}unknown{% endif %}</div>
+      <div>Travel date</div><div>{{ ticket.travel_date or 'unknown' }}</div>
+      <div>Ticket / ref</div><div>{{ ticket.ticket_number or '—' }}</div>
+    </div>
+    {% if ticket.warnings %}
+      <div class="notice"><strong>Please double-check:</strong>
+        <ul style="margin:6px 0 0 18px">{% for w in ticket.warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Responsible operator
+      <span class="pill {{ resolution.confidence }}">{{ resolution.confidence }} confidence</span></h2>
+    {% if resolution.operator %}
+      <p style="font-size:18px;margin:6px 0"><strong>{{ resolution.operator.name }}</strong></p>
+      <p class="muted">{{ resolution.reason }}</p>
+      {% if resolution.alternatives %}
+        <p class="muted">Not right? It might be:
+          {% for a in resolution.alternatives %}{{ a.name }}{% if not loop.last %}, {% endif %}{% endfor %}.</p>
+      {% endif %}
+    {% else %}
+      <p class="notice">{{ resolution.reason }}</p>
+    {% endif %}
+  </div>
+
+  {% if claim %}
+  <div class="card">
+    <h2>Estimated compensation</h2>
+    {% if claim.compensation.eligible %}
+      <p class="payout">£{{ '%.2f'|format(claim.compensation.amount) }}</p>
+      <p class="muted">{{ claim.compensation.band }} — {{ claim.compensation.basis }}</p>
+    {% else %}
+      <p class="notice">{{ claim.compensation.basis }}</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Submit your claim</h2>
+    <p class="muted">We can't press “submit” on the operator's site for you — that
+    step needs your account login and confirmation — but everything is ready.
+    Open the correct portal and paste the summary below.</p>
+    <p>
+      <a class="btn" href="{{ claim.operator_claim_url }}" target="_blank" rel="noopener">
+        Open {{ claim.operator_name }} claim portal →</a>
+    </p>
+    <label style="margin-top:18px">Copy-paste claim summary</label>
+    <pre id="summary">{{ claim.summary() }}</pre>
+    <button class="btn secondary" type="button"
+      onclick="navigator.clipboard.writeText(document.getElementById('summary').innerText)">
+      Copy summary</button>
+  </div>
+  {% endif %}
+
+  <p><a href="{{ url_for('index') }}">← Start another claim</a></p>
+{% endblock %}

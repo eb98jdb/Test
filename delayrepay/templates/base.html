@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Delay Repay Assistant{% endblock %}</title>
+  <style>
+    :root { --navy:#0b3d5c; --rail:#c00d2b; --ink:#1b1b1b; --muted:#5a6672;
+            --line:#e2e7ec; --bg:#f4f6f8; --ok:#0a7d33; --warn:#9a5b00; }
+    * { box-sizing: border-box; }
+    body { margin:0; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+           color:var(--ink); background:var(--bg); }
+    header { background:var(--navy); color:#fff; padding:18px 20px; }
+    header .wrap { max-width:820px; margin:0 auto; display:flex; align-items:center; gap:12px; }
+    header h1 { font-size:20px; margin:0; }
+    header .tag { background:var(--rail); border-radius:4px; padding:2px 8px; font-size:12px; font-weight:700; letter-spacing:.5px; }
+    main { max-width:820px; margin:24px auto; padding:0 20px 60px; }
+    .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:22px; margin-bottom:20px; }
+    h2 { font-size:18px; margin:0 0 14px; }
+    label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+    input, select, textarea { width:100%; padding:10px 12px; border:1px solid var(--line);
+             border-radius:8px; font-size:15px; background:#fff; }
+    textarea { min-height:120px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:13px; }
+    .row { display:flex; gap:16px; flex-wrap:wrap; }
+    .row > div { flex:1 1 200px; }
+    .btn { display:inline-block; background:var(--rail); color:#fff; border:0; border-radius:8px;
+           padding:12px 20px; font-size:15px; font-weight:700; cursor:pointer; text-decoration:none; }
+    .btn.secondary { background:#fff; color:var(--navy); border:1px solid var(--navy); }
+    .muted { color:var(--muted); font-size:13px; }
+    .pill { display:inline-block; padding:2px 10px; border-radius:20px; font-size:12px; font-weight:700; }
+    .pill.high { background:#e2f5e9; color:var(--ok); }
+    .pill.medium { background:#fff3df; color:var(--warn); }
+    .pill.low, .pill.none { background:#fde5e8; color:var(--rail); }
+    .kv { display:grid; grid-template-columns:150px 1fr; gap:6px 14px; margin:8px 0; }
+    .kv div:nth-child(odd) { color:var(--muted); }
+    .notice { background:#fff8e6; border:1px solid #f0d98a; border-radius:8px; padding:12px 14px; font-size:14px; }
+    .error { background:#fde5e8; border:1px solid #f4b8c1; color:#8a0b1e; border-radius:8px; padding:12px 14px; margin-bottom:16px; }
+    .payout { font-size:30px; font-weight:800; color:var(--navy); }
+    pre { background:#0b1622; color:#d7e3ef; padding:16px; border-radius:8px; overflow:auto; font-size:13px; }
+    footer { max-width:820px; margin:0 auto 40px; padding:0 20px; color:var(--muted); font-size:12px; }
+    a { color:var(--navy); }
+  </style>
+</head>
+<body>
+  <header><div class="wrap"><span class="tag">DELAY&nbsp;REPAY</span><h1>UK Train Delay Repay Assistant</h1></div></header>
+  <main>{% block body %}{% endblock %}</main>
+  <footer>
+    <p>This tool reads your ticket and prepares a claim. It does not itself pay
+    compensation — the train operator makes the final decision. Always review
+    the details before submitting. Operator portal links and thresholds are
+    indicative and can change.</p>
+  </footer>
+</body>
+</html>
