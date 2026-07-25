@@ -17,6 +17,11 @@
         <div>
           <label for="delay">Minutes late on arrival</label>
           <input type="number" id="delay" name="delay" min="0" value="0" required>
+          <label style="font-weight:400;font-size:13px;margin-top:8px">
+            <input type="checkbox" name="check" value="1" style="width:auto">
+            Verify the delay automatically from train-running data
+            (needs Realtime Trains API keys) — overrides the number above.
+          </label>
         </div>
         <div>
           <label for="operator">Operator (optional — auto-detected)</label>

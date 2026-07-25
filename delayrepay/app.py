@@ -29,6 +29,7 @@ def index():
 @app.route("/analyze", methods=["POST"])
 def analyze():
     delay = _int(request.form.get("delay"), 0)
+    check_delay = bool(request.form.get("check"))
     operator_override = request.form.get("operator") or None
     passenger = Passenger(
         name=request.form.get("name", ""),
@@ -45,11 +46,13 @@ def analyze():
                 upload.save(tmp.name)
                 path = tmp.name
             try:
-                analysis = analyse_pdf(path, delay, passenger, operator_override)
+                analysis = analyse_pdf(path, delay, passenger, operator_override,
+                                       check_delay=check_delay)
             finally:
                 os.unlink(path)
         elif pasted:
-            analysis = analyse_text(pasted, delay, passenger, operator_override)
+            analysis = analyse_text(pasted, delay, passenger, operator_override,
+                                    check_delay=check_delay)
         else:
             return render_template(
                 "index.html",
@@ -71,7 +74,9 @@ def analyze():
             "index.html", operators=all_operators(), error=f"Could not read ticket: {exc}"
         )
 
-    legs = per_leg_estimates(analysis.ticket, delay) if (
+    leg_delays = ([dc.delay_minutes for dc in analysis.delay_checks]
+                  if analysis.delay_checks else None)
+    legs = per_leg_estimates(analysis.ticket, delay, leg_delays) if (
         analysis.ticket.is_multi_leg or analysis.ticket.passengers > 1
     ) else []
     return render_template(
@@ -80,6 +85,7 @@ def analyze():
         resolution=analysis.resolution,
         claim=analysis.claim,
         legs=legs,
+        analysis=analysis,
         operators=all_operators(),
     )
 

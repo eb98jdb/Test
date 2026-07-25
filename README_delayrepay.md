@@ -67,6 +67,28 @@ print(a.resolution.operator.name)   # e.g. "Avanti West Coast"
 print(a.claim.summary())
 ```
 
+## Verifying the delay (don't just trust a typed-in number)
+
+A claim must state the real arrival delay. The app can **check whether the
+train was actually late** from historical running data instead of relying on a
+hand-typed figure. It reads each leg's date and scheduled departure from the
+ticket, looks the service up, and reports the arrival delay (or a cancellation).
+
+```bash
+export RTT_USERNAME=... RTT_PASSWORD=...      # free keys from https://api.rtt.io/
+python -m delayrepay.cli ticket.pdf --check   # verifies, then claims only if eligible
+```
+
+- Provider: **Realtime Trains** (`delaycheck.RealtimeTrainsProvider`). The
+  interface (`DelayProvider`) is pluggable — a National Rail HSP provider can be
+  dropped in the same way.
+- A **verified** delay overrides any `--delay` you pass; each leg is checked with
+  its own date/time, so only the leg that was actually delayed enough produces
+  an eligible claim. A **cancellation** is treated as full compensation.
+- No keys configured → the app says *unverified* and falls back to the entered
+  number rather than guessing. The parsing is unit-tested offline against
+  recorded API responses.
+
 ## Delay Repay bands used
 
 Estimates follow the National Rail standard scale, gated by each operator's

@@ -78,17 +78,22 @@ def calculate_compensation(
     return Compensation(True, label, percent, amount, basis)
 
 
-def per_leg_estimates(ticket: Ticket, delay_minutes: int) -> list:
+def per_leg_estimates(ticket: Ticket, delay_minutes: int, leg_delays=None) -> list:
     """Estimate compensation for each leg of a (possibly split) journey.
 
     For a booking made of several tickets you claim separately for whichever
     train was actually delayed, so we show every leg with its operator and the
-    payout an adult fare would attract at the given delay.
+    payout an adult fare would attract. If ``leg_delays`` (one value per leg,
+    e.g. from verified running data) is given, each leg uses its own delay;
+    otherwise every leg uses ``delay_minutes``.
     """
     from .operators import OPERATORS, ROUTE_OPERATOR, _STATION_OPERATOR
 
     out = []
-    for leg in ticket.legs:
+    for i, leg in enumerate(ticket.legs):
+        this_delay = delay_minutes
+        if leg_delays and i < len(leg_delays) and leg_delays[i] is not None:
+            this_delay = leg_delays[i]
         op = None
         if leg.operator_key and leg.operator_key in OPERATORS:
             op = OPERATORS[leg.operator_key]
@@ -104,6 +109,7 @@ def per_leg_estimates(ticket: Ticket, delay_minutes: int) -> list:
             "claim_url": op.claim_url if op else None,
             "adult_fare": leg.price_each,
             "passengers": leg.passengers,
+            "delay_minutes": this_delay,
             "eligible": False,
             "amount": 0.0,
             "band": "n/a",
@@ -111,7 +117,7 @@ def per_leg_estimates(ticket: Ticket, delay_minutes: int) -> list:
         if op and leg.price_each is not None:
             # Advance/split tickets are singles: fare is the single fare.
             faux = Ticket(price=leg.price_each, is_return=False)
-            comp = calculate_compensation(faux, op, delay_minutes)
+            comp = calculate_compensation(faux, op, this_delay)
             row.update(eligible=comp.eligible, amount=comp.amount, band=comp.band)
         out.append(row)
     return out

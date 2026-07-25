@@ -31,6 +31,28 @@
     {% endif %}
   </div>
 
+  {% if analysis and analysis.delay_checks %}
+  <div class="card">
+    <h2>Delay verification</h2>
+    {% if analysis.delay_verified %}
+      <p><span class="pill high">verified</span> Using an actual delay of
+      <strong>{{ analysis.verified_delay }} minutes</strong> from train-running data.</p>
+    {% else %}
+      <p><span class="pill low">not verified</span> Couldn't confirm the delay from
+      running data — the estimate uses the minutes you entered. Set
+      <code>RTT_USERNAME</code> / <code>RTT_PASSWORD</code> to enable automatic checks.</p>
+    {% endif %}
+    <ul class="muted" style="margin:6px 0 0 18px">
+    {% for leg, dc in analysis.legs_with_checks %}
+      <li>{{ leg.origin_name }} → {{ leg.destination_name }}
+        ({{ leg.depart_time or '??:??' }}):
+        {% if dc.cancelled %}<strong>cancelled</strong>{% elif dc.checked and dc.delay_minutes is not none %}<strong>{{ dc.delay_minutes }} min late</strong>{% else %}unverified{% endif %}
+        — {{ dc.detail }}</li>
+    {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
   {% if legs %}
   <div class="card">
     <h2>Per-leg breakdown</h2>

@@ -27,7 +27,11 @@ def main(argv=None) -> int:
         description="Read a UK PDF train ticket and prepare a Delay Repay claim.",
     )
     p.add_argument("ticket", nargs="?", help="path to a PDF e-ticket (or a .txt for testing)")
-    p.add_argument("--delay", type=int, default=0, help="delay in minutes")
+    p.add_argument("--delay", type=int, default=0,
+                   help="delay in minutes (used only if --check is off or unavailable)")
+    p.add_argument("--check", action="store_true",
+                   help="verify the actual delay from Realtime Trains "
+                        "(needs RTT_USERNAME / RTT_PASSWORD)")
     p.add_argument("--operator", help="force a specific operator key (see --list-operators)")
     p.add_argument("--name", default="", help="passenger name")
     p.add_argument("--email", default="", help="passenger email")
@@ -47,9 +51,11 @@ def main(argv=None) -> int:
 
     if args.ticket.lower().endswith(".txt"):
         with open(args.ticket, encoding="utf-8") as fh:
-            analysis = analyse_text(fh.read(), args.delay, passenger, args.operator)
+            analysis = analyse_text(fh.read(), args.delay, passenger, args.operator,
+                                    check_delay=args.check)
     else:
-        analysis = analyse_pdf(args.ticket, args.delay, passenger, args.operator)
+        analysis = analyse_pdf(args.ticket, args.delay, passenger, args.operator,
+                               check_delay=args.check)
 
     t = analysis.ticket
     print("Ticket read")
@@ -77,16 +83,35 @@ def main(argv=None) -> int:
     else:
         print(f"  {r.reason}")
 
+    if args.check:
+        print("\nDelay verification")
+        print("-" * 40)
+        if not analysis.delay_checks:
+            print("  No legs to check.")
+        for leg, dc in zip(t.legs, analysis.delay_checks):
+            tag = (f"{dc.delay_minutes} min late" if dc.checked and dc.delay_minutes is not None
+                   else ("CANCELLED" if dc.cancelled else "unverified"))
+            when = (leg.travel_date or t.travel_date)
+            print(f"  {leg.origin_name} -> {leg.destination_name} "
+                  f"({leg.depart_time or '??:??'} {when or ''}): {tag}")
+            print(f"     {dc.detail}")
+        if analysis.delay_verified:
+            print(f"  => Using verified delay of {analysis.verified_delay} min.")
+        else:
+            print("  => Could not verify; falling back to --delay "
+                  f"({args.delay} min). Set RTT_USERNAME / RTT_PASSWORD to enable.")
+
     if len(t.legs) > 1 or t.passengers > 1:
         from .claim import per_leg_estimates
 
-        print("\nPer-leg breakdown  ({} passenger(s), delay {}m)".format(
-            t.passengers, args.delay))
+        leg_delays = ([dc.delay_minutes for dc in analysis.delay_checks]
+                      if analysis.delay_checks else None)
+        print("\nPer-leg breakdown  ({} passenger(s))".format(t.passengers))
         print("-" * 40)
-        for row in per_leg_estimates(t, args.delay):
+        for row in per_leg_estimates(t, args.delay, leg_delays):
             fare = f"£{row['adult_fare']:.2f}" if row["adult_fare"] else "?"
             payout = f"£{row['amount']:.2f}" if row["eligible"] else "not eligible"
-            print(f"  {row['origin']} -> {row['destination']}")
+            print(f"  {row['origin']} -> {row['destination']}  ({row['delay_minutes']}m late)")
             print(f"     operator: {row['operator']}  | adult fare {fare} "
                   f"| est. {payout} ({row['band']})")
             if row["claim_url"]:

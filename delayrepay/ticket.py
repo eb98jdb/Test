@@ -55,6 +55,8 @@ class Leg:
     operator_key: Optional[str] = None  # resolved from the ROUTE field, if any
     operator_hint: Optional[str] = None  # raw ROUTE text
     fares: List[float] = field(default_factory=list)  # one entry per passenger
+    depart_time: Optional[str] = None  # scheduled departure "HH:MM"
+    travel_date: Optional[date] = None  # this leg's date (legs can differ)
 
     @property
     def passengers(self) -> int:
@@ -296,15 +298,23 @@ def parse_legs(text: str) -> List[Leg]:
         price_m = re.search(
             r"Price[^0-9£]*(?:£|GBP)?\s?(\d{1,4}\.\d{2})", block, re.IGNORECASE
         )
+        time_m = re.search(r"\b([01]?\d|2[0-3]):([0-5]\d)\b", block)
+        depart = f"{int(time_m.group(1)):02d}:{time_m.group(2)}" if time_m else None
+        leg_date = _find_date(block)
         key = (o, d)
         leg = index.get(key)
         if leg is None:
-            leg = Leg(origin_crs=o, destination_crs=d, operator_hint=hint)
+            leg = Leg(origin_crs=o, destination_crs=d, operator_hint=hint,
+                      depart_time=depart, travel_date=leg_date)
             leg.operator_key = operator_from_hint(hint) if hint else None
             index[key] = leg
             legs.append(leg)
         if not leg.operator_key and hint:
             leg.operator_key = operator_from_hint(hint)
+        if leg.depart_time is None and depart:
+            leg.depart_time = depart
+        if leg.travel_date is None and leg_date:
+            leg.travel_date = leg_date
         if price_m:
             leg.fares.append(float(price_m.group(1)))
     return legs

@@ -214,6 +214,83 @@ class OperatorHintTests(unittest.TestCase):
         self.assertIsNone(operator_from_hint("SOME UNKNOWN ROUTE"))
 
 
+class DelayCheckTests(unittest.TestCase):
+    """Offline tests of the Realtime Trains parsing via an injected fetcher."""
+
+    def _provider(self, search, service):
+        from delayrepay.delaycheck import RealtimeTrainsProvider
+
+        def fake_fetch(url):
+            return search if "/search/" in url else service
+        return RealtimeTrainsProvider(fetch_json=fake_fetch)
+
+    def test_delayed_arrival(self):
+        from datetime import date
+        p = self._provider(
+            {"services": [{"serviceUid": "W111",
+                           "locationDetail": {"gbttBookedDeparture": "1502"}}]},
+            {"locations": [{"crs": "STA", "gbttBookedArrival": "1540",
+                            "realtimeArrival": "1622"}]},
+        )
+        r = p.check("EUS", "STA", date(2026, 7, 24), "15:02")
+        self.assertTrue(r.checked)
+        self.assertEqual(r.delay_minutes, 42)
+        self.assertEqual(r.source, "realtimetrains")
+
+    def test_on_time(self):
+        from datetime import date
+        p = self._provider(
+            {"services": [{"serviceUid": "W1",
+                           "locationDetail": {"gbttBookedDeparture": "1502"}}]},
+            {"locations": [{"crs": "STA", "gbttBookedArrival": "1540",
+                            "realtimeArrival": "1540"}]},
+        )
+        r = p.check("EUS", "STA", date(2026, 7, 24), "15:02")
+        self.assertEqual(r.delay_minutes, 0)
+
+    def test_cancelled(self):
+        from datetime import date
+        p = self._provider(
+            {"services": [{"serviceUid": "W2",
+                           "locationDetail": {"gbttBookedDeparture": "1502"}}]},
+            {"locations": [{"crs": "STA", "displayAs": "CANCELLED_CALL",
+                            "gbttBookedArrival": "1540"}]},
+        )
+        r = p.check("EUS", "STA", date(2026, 7, 24), "15:02")
+        self.assertTrue(r.cancelled)
+
+    def test_no_service_found(self):
+        from datetime import date
+        p = self._provider({"services": []}, {})
+        r = p.check("EUS", "STA", date(2026, 7, 24), "15:02")
+        self.assertFalse(r.checked)
+
+    def test_unconfigured_provider_is_unverified(self):
+        from datetime import date
+        from delayrepay.delaycheck import RealtimeTrainsProvider
+        p = RealtimeTrainsProvider(username=None, password=None)
+        r = p.check("EUS", "STA", date(2026, 7, 24), "15:02")
+        self.assertFalse(r.checked)
+        self.assertEqual(r.source, "unverified")
+
+    def test_midnight_rollover(self):
+        from delayrepay.delaycheck import _minutes_between
+        self.assertEqual(_minutes_between("2350", "0015"), 25)
+
+
+class LegTimeParsingTests(unittest.TestCase):
+    def test_depart_time_and_date_per_leg(self):
+        block = (
+            "24 Jul 2026 EUS - STA\nLONDON EUSTON\nSTAFFORD\n"
+            "Advance Single\nROUTE\nAVANTIWESTCOAST\n15:02 M 33\nPrice £20.30\n"
+            "Powered by TCPDF"
+        )
+        from delayrepay.ticket import parse_legs
+        legs = parse_legs(block)
+        self.assertEqual(legs[0].depart_time, "15:02")
+        self.assertEqual(legs[0].travel_date, date(2026, 7, 24))
+
+
 class DataIntegrityTests(unittest.TestCase):
     def test_every_operator_has_url_and_threshold(self):
         for op in all_operators():
