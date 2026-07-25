@@ -12,7 +12,7 @@ import tempfile
 
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 
-from .claim import Passenger
+from .claim import Passenger, per_leg_estimates
 from .operators import all_operators
 from .pipeline import analyse_pdf, analyse_text
 from .ticket import NoTextLayer
@@ -71,11 +71,15 @@ def analyze():
             "index.html", operators=all_operators(), error=f"Could not read ticket: {exc}"
         )
 
+    legs = per_leg_estimates(analysis.ticket, delay) if (
+        analysis.ticket.is_multi_leg or analysis.ticket.passengers > 1
+    ) else []
     return render_template(
         "result.html",
         ticket=analysis.ticket,
         resolution=analysis.resolution,
         claim=analysis.claim,
+        legs=legs,
         operators=all_operators(),
     )
 
@@ -105,6 +109,7 @@ def api_analyze():
             if analysis.resolution.operator
             else None,
             "confidence": analysis.resolution.confidence,
+            "legs": per_leg_estimates(analysis.ticket, _int(data.get("delay"), 0)),
             "claim": analysis.claim.to_dict() if analysis.claim else None,
         }
     )

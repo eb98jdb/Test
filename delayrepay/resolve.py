@@ -34,6 +34,30 @@ class Resolution:
 def resolve_operator(ticket: Ticket) -> Resolution:
     o, d = ticket.origin_crs, ticket.destination_crs
 
+    # Strongest signal: the operator printed on the ticket's ROUTE field.
+    for leg in ticket.legs:
+        if leg.operator_key and leg.operator_key in OPERATORS:
+            op = OPERATORS[leg.operator_key]
+            extra = ""
+            if ticket.is_multi_leg:
+                others = [
+                    OPERATORS[l.operator_key].name
+                    for l in ticket.legs
+                    if l.operator_key and l is not leg and l.operator_key in OPERATORS
+                ]
+                if others:
+                    extra = (
+                        " Other legs run by: " + ", ".join(dict.fromkeys(others)) +
+                        " — claim each delayed leg from its own operator."
+                    )
+            return Resolution(
+                op,
+                "high",
+                f"The ticket's route field names {op.name} for the "
+                f"{leg.origin_name} – {leg.destination_name} leg.{extra}",
+                _leg_alternatives(ticket, exclude=leg.operator_key),
+            )
+
     if o and d:
         key = ROUTE_OPERATOR.get(frozenset({o, d}))
         if key:
@@ -71,6 +95,15 @@ def resolve_operator(ticket: Ticket) -> Resolution:
         "company whose train was delayed.",
         [],
     )
+
+
+def _leg_alternatives(ticket: Ticket, exclude: str) -> List[Operator]:
+    keys = []
+    for leg in ticket.legs:
+        k = leg.operator_key
+        if k and k != exclude and k in OPERATORS and k not in keys:
+            keys.append(k)
+    return [OPERATORS[k] for k in keys]
 
 
 def _alternatives(o: Optional[str], d: Optional[str], exclude: str) -> List[Operator]:

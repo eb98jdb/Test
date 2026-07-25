@@ -77,8 +77,25 @@ def main(argv=None) -> int:
     else:
         print(f"  {r.reason}")
 
+    if len(t.legs) > 1 or t.passengers > 1:
+        from .claim import per_leg_estimates
+
+        print("\nPer-leg breakdown  ({} passenger(s), delay {}m)".format(
+            t.passengers, args.delay))
+        print("-" * 40)
+        for row in per_leg_estimates(t, args.delay):
+            fare = f"£{row['adult_fare']:.2f}" if row["adult_fare"] else "?"
+            payout = f"£{row['amount']:.2f}" if row["eligible"] else "not eligible"
+            print(f"  {row['origin']} -> {row['destination']}")
+            print(f"     operator: {row['operator']}  | adult fare {fare} "
+                  f"| est. {payout} ({row['band']})")
+            if row["claim_url"]:
+                print(f"     claim at: {row['claim_url']}")
+        print("  Note: claim from the operator of the train that was actually "
+              "delayed;\n  each passenger claims for their own ticket.")
+
     if analysis.claim:
-        print("\nPrepared claim")
+        print("\nPrepared claim (primary leg)")
         print("-" * 40)
         print(analysis.claim.summary())
         if args.json:

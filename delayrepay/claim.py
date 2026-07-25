@@ -78,6 +78,45 @@ def calculate_compensation(
     return Compensation(True, label, percent, amount, basis)
 
 
+def per_leg_estimates(ticket: Ticket, delay_minutes: int) -> list:
+    """Estimate compensation for each leg of a (possibly split) journey.
+
+    For a booking made of several tickets you claim separately for whichever
+    train was actually delayed, so we show every leg with its operator and the
+    payout an adult fare would attract at the given delay.
+    """
+    from .operators import OPERATORS, ROUTE_OPERATOR, _STATION_OPERATOR
+
+    out = []
+    for leg in ticket.legs:
+        op = None
+        if leg.operator_key and leg.operator_key in OPERATORS:
+            op = OPERATORS[leg.operator_key]
+        else:
+            key = ROUTE_OPERATOR.get(frozenset({leg.origin_crs, leg.destination_crs})) \
+                or _STATION_OPERATOR.get((leg.origin_crs or "").upper())
+            op = OPERATORS.get(key) if key else None
+
+        row = {
+            "origin": leg.origin_name,
+            "destination": leg.destination_name,
+            "operator": op.name if op else "unknown — please confirm",
+            "claim_url": op.claim_url if op else None,
+            "adult_fare": leg.price_each,
+            "passengers": leg.passengers,
+            "eligible": False,
+            "amount": 0.0,
+            "band": "n/a",
+        }
+        if op and leg.price_each is not None:
+            # Advance/split tickets are singles: fare is the single fare.
+            faux = Ticket(price=leg.price_each, is_return=False)
+            comp = calculate_compensation(faux, op, delay_minutes)
+            row.update(eligible=comp.eligible, amount=comp.amount, band=comp.band)
+        out.append(row)
+    return out
+
+
 @dataclass
 class Passenger:
     name: str = ""

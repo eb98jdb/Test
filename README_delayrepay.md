@@ -84,6 +84,17 @@ For a return, the "single fare" is half the ticket price. Some schemes differ
 (e.g. **c2c** pays from 2 minutes) — amounts are estimates and the operator's
 portal is authoritative.
 
+## Multi-leg & multi-passenger bookings
+
+Real bookings are often **split tickets** (several Advance Singles for one
+journey) and **group bookings** (several passengers). The parser reads the
+CRS-code pair (`EUS - STA`) and `ROUTE` operator printed on each ticket block,
+groups repeated blocks into legs with a fare per passenger, and produces a
+**per-leg breakdown**: each leg, its operator, the adult fare and the estimated
+payout. Delay Repay is claimed **per delayed train** and **per passenger**, so
+this breakdown mirrors how you actually claim — you don't file one claim for a
+whole split-ticket round trip.
+
 ## Accuracy & limitations
 
 - Portal URLs and thresholds in `operators.py` are indicative (verified

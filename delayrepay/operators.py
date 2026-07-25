@@ -306,6 +306,66 @@ ROUTE_OPERATOR: Dict[frozenset, str] = {
 }
 
 
+# Operator names as they appear in a ticket's ROUTE / "valid on" field, in
+# squashed upper-case form (letters only). This is the most reliable operator
+# signal when a ticket carries it.
+_NAME_HINTS = {
+    "avantiwestcoast": "avanti",
+    "avanti": "avanti",
+    "londonnortheasternrailway": "lner",
+    "lner": "lner",
+    "greatwesternrailway": "gwr",
+    "gwr": "gwr",
+    "firstgreatwestern": "gwr",
+    "eastmidlandsrailway": "emr",
+    "crosscountry": "crosscountry",
+    "transpennineexpress": "tpe",
+    "firsttranspennineexpress": "tpe",
+    "northern": "northern",
+    "northernrail": "northern",
+    "scotrail": "scotrail",
+    "southwesternrailway": "swr",
+    "southeastern": "southeastern",
+    "thameslink": "gtr-thameslink",
+    "greatnorthern": "gtr-greatnorthern",
+    "southern": "gtr-southern",
+    "gatwickexpress": "gatwickexpress",
+    "greateranglia": "greateranglia",
+    "c2c": "c2c",
+    "chilternrailways": "chiltern",
+    "chiltern": "chiltern",
+    "westmidlandsrailway": "wmr",
+    "westmidlandstrains": "wmr",
+    "londonnorthwesternrailway": "wmr",
+    "transportforwales": "tfw",
+    "transportforwalesrail": "tfw",
+    "arrivatrainswales": "tfw",
+    "trafnidiaethcymru": "tfw",
+    "merseyrail": "merseyrail",
+    "hulltrains": "hulltrains",
+    "lumo": "lumo",
+    "grandcentral": "grandcentral",
+    "elizabethline": "elizabeth",
+    "londonoverground": "overground",
+    "heathrowexpress": "heathrowexpress",
+    "caledoniansleeper": "caledoniansleeper",
+}
+
+
+def operator_from_hint(text: str) -> Optional[str]:
+    """Map a ticket ROUTE/validity operator string to an operator key."""
+    if not text:
+        return None
+    squashed = "".join(ch for ch in text.lower() if ch.isalpha())
+    if squashed in _NAME_HINTS:
+        return _NAME_HINTS[squashed]
+    # Longest-substring fallback (e.g. "validonavantiwestcoastonly").
+    for hint in sorted(_NAME_HINTS, key=len, reverse=True):
+        if hint in squashed and len(hint) >= 5:
+            return _NAME_HINTS[hint]
+    return None
+
+
 def get_operator(key: str) -> Optional[Operator]:
     return OPERATORS.get(key)
 

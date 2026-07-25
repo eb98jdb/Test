@@ -139,6 +139,81 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(a.resolution.operator.key, "gwr")
 
 
+MULTI_LEG = """
+AABWGLY4JHM
+24 Jul 2026 EUS - STA
+LONDON EUSTON
+STAFFORD
+TICKET TYPE
+Advance Single
+ROUTE
+AVANTIWESTCOAST
+Price £20.30
+Ticket Number AABWGLY4JHM
+Powered by TCPDF
+AABWGLY4JHK
+24 Jul 2026 EUS - STA
+TICKET TYPE
+Advance Single
+ROUTE
+AVANTIWESTCOAST
+Price £5.75
+Powered by TCPDF
+AABWGLY4JHH
+24 Jul 2026 STA - CWB
+STAFFORD
+COLWYN BAY
+ROUTE
+TRANSPORTFORWALES
+Price £9.95
+Powered by TCPDF
+"""
+
+
+class MultiLegTests(unittest.TestCase):
+    def setUp(self):
+        self.t = parse_text(MULTI_LEG)
+
+    def test_legs_detected(self):
+        self.assertEqual(len(self.t.legs), 2)
+        self.assertEqual(self.t.legs[0].origin_crs, "EUS")
+        self.assertEqual(self.t.legs[0].destination_crs, "STA")
+        self.assertEqual(self.t.legs[1].destination_crs, "CWB")
+
+    def test_journey_spans_first_to_last(self):
+        self.assertEqual(self.t.origin_crs, "EUS")
+        self.assertEqual(self.t.destination_crs, "CWB")
+
+    def test_passengers_and_fares(self):
+        self.assertEqual(self.t.legs[0].passengers, 2)
+        self.assertEqual(self.t.legs[0].price_each, 20.30)  # adult fare (max)
+
+    def test_operator_from_route_field(self):
+        self.assertEqual(self.t.legs[0].operator_key, "avanti")
+        self.assertEqual(self.t.legs[1].operator_key, "tfw")
+
+    def test_resolution_uses_route_hint(self):
+        r = resolve_operator(self.t)
+        self.assertEqual(r.operator.key, "avanti")
+        self.assertEqual(r.confidence, "high")
+
+    def test_per_leg_estimates(self):
+        from delayrepay.claim import per_leg_estimates
+        rows = per_leg_estimates(self.t, 40)
+        self.assertEqual(rows[0]["operator"], "Avanti West Coast")
+        self.assertAlmostEqual(rows[0]["amount"], 10.15)  # 50% of £20.30
+        self.assertEqual(rows[1]["operator"], "Transport for Wales")
+
+
+class OperatorHintTests(unittest.TestCase):
+    def test_squashed_names(self):
+        from delayrepay.operators import operator_from_hint
+        self.assertEqual(operator_from_hint("AVANTIWESTCOAST"), "avanti")
+        self.assertEqual(operator_from_hint("Transport for Wales"), "tfw")
+        self.assertEqual(operator_from_hint("Great Western Railway"), "gwr")
+        self.assertIsNone(operator_from_hint("SOME UNKNOWN ROUTE"))
+
+
 class DataIntegrityTests(unittest.TestCase):
     def test_every_operator_has_url_and_threshold(self):
         for op in all_operators():

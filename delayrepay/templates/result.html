@@ -31,9 +31,35 @@
     {% endif %}
   </div>
 
+  {% if legs %}
+  <div class="card">
+    <h2>Per-leg breakdown</h2>
+    <p class="muted">This booking has several legs and/or passengers. Delay Repay
+    is claimed <strong>per delayed train</strong> and <strong>per passenger</strong>,
+    so here is each leg with its operator and the payout an adult fare would attract.</p>
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <thead><tr style="text-align:left;border-bottom:1px solid var(--line)">
+        <th style="padding:6px 4px">Leg</th><th>Operator</th><th>Adult fare</th>
+        <th>Est. payout</th><th></th></tr></thead>
+      <tbody>
+      {% for row in legs %}
+        <tr style="border-bottom:1px solid var(--line)">
+          <td style="padding:8px 4px">{{ row.origin }} → {{ row.destination }}</td>
+          <td>{{ row.operator }}</td>
+          <td>{% if row.adult_fare %}£{{ '%.2f'|format(row.adult_fare) }}{% else %}?{% endif %}</td>
+          <td>{% if row.eligible %}<strong>£{{ '%.2f'|format(row.amount) }}</strong>
+              <span class="muted">({{ row.band }})</span>{% else %}—{% endif %}</td>
+          <td>{% if row.claim_url %}<a href="{{ row.claim_url }}" target="_blank" rel="noopener">claim →</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
   {% if claim %}
   <div class="card">
-    <h2>Estimated compensation</h2>
+    <h2>Estimated compensation{% if legs %} — primary leg{% endif %}</h2>
     {% if claim.compensation.eligible %}
       <p class="payout">£{{ '%.2f'|format(claim.compensation.amount) }}</p>
       <p class="muted">{{ claim.compensation.band }} — {{ claim.compensation.basis }}</p>

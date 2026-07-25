@@ -19,6 +19,7 @@ from datetime import date
 from typing import List, Optional
 
 from . import stations
+from .operators import operator_from_hint
 
 # Common UK rail ticket type names (National Rail fare products).
 _TICKET_TYPES = [
@@ -46,6 +47,38 @@ _MONTHS = {
 
 
 @dataclass
+class Leg:
+    """One train in a journey (a through/split ticket may have several)."""
+
+    origin_crs: Optional[str] = None
+    destination_crs: Optional[str] = None
+    operator_key: Optional[str] = None  # resolved from the ROUTE field, if any
+    operator_hint: Optional[str] = None  # raw ROUTE text
+    fares: List[float] = field(default_factory=list)  # one entry per passenger
+
+    @property
+    def passengers(self) -> int:
+        return max(len(self.fares), 1)
+
+    @property
+    def origin_name(self) -> str:
+        return stations.crs_name(self.origin_crs) if self.origin_crs else "?"
+
+    @property
+    def destination_name(self) -> str:
+        return stations.crs_name(self.destination_crs) if self.destination_crs else "?"
+
+    @property
+    def price_each(self) -> Optional[float]:
+        # Representative adult fare (the highest fare on the leg).
+        return max(self.fares) if self.fares else None
+
+    @property
+    def total(self) -> Optional[float]:
+        return round(sum(self.fares), 2) if self.fares else None
+
+
+@dataclass
 class Ticket:
     """Structured representation of a rail ticket."""
 
@@ -55,18 +88,25 @@ class Ticket:
     destination_name: Optional[str] = None
     ticket_type: Optional[str] = None
     ticket_class: Optional[str] = None  # "Standard" / "First"
-    price: Optional[float] = None  # in GBP
+    price: Optional[float] = None  # in GBP (single passenger, single leg)
     is_return: Optional[bool] = None
     travel_date: Optional[date] = None
     passenger_name: Optional[str] = None
     ticket_number: Optional[str] = None  # RSP/booking reference
     route_restriction: Optional[str] = None
+    legs: List[Leg] = field(default_factory=list)
+    passengers: int = 1
     raw_text: str = ""
     warnings: List[str] = field(default_factory=list)
+
+    @property
+    def is_multi_leg(self) -> bool:
+        return len(self.legs) > 1
 
     def to_dict(self) -> dict:
         d = asdict(self)
         d["travel_date"] = self.travel_date.isoformat() if self.travel_date else None
+        d["is_multi_leg"] = self.is_multi_leg
         return d
 
     def missing_fields(self) -> List[str]:
@@ -214,16 +254,86 @@ def _find_stations(text: str):
     return None, None, None, None
 
 
+# CRS-code pair as printed on many e-tickets, e.g. "EUS - STA".
+_CRS_PAIR = re.compile(r"\b([A-Z]{3})\s*[-–—]\s*([A-Z]{3})\b")
+
+
+def _blocks(text: str) -> List[str]:
+    """Split a multi-ticket PDF into per-ticket blocks where possible."""
+    if "Powered by TCPDF" in text:
+        parts = [b for b in text.split("Powered by TCPDF") if b.strip()]
+        if len(parts) > 1:
+            return parts
+    # Otherwise split on each printed CRS-pair header so multi-leg single-file
+    # tickets still separate.
+    starts = [m.start() for m in _CRS_PAIR.finditer(text)]
+    if len(starts) > 1:
+        starts.append(len(text))
+        return [text[starts[i]:starts[i + 1]] for i in range(len(starts) - 1)]
+    return [text]
+
+
+def parse_legs(text: str) -> List[Leg]:
+    """Extract the distinct journey legs (in order) from ticket text.
+
+    Reads the explicit CRS-code pair and ``ROUTE`` operator printed on each
+    ticket block, and groups repeated blocks (one per passenger) into a single
+    leg with a fare per passenger.
+    """
+    legs: List[Leg] = []
+    index = {}  # (o, d) -> Leg
+    for block in _blocks(text):
+        m = _CRS_PAIR.search(block)
+        if not m:
+            continue
+        o, d = m.group(1), m.group(2)
+        if o not in stations.CRS_NAME or d not in stations.CRS_NAME or o == d:
+            continue
+        route_m = re.search(
+            r"ROUTE\s*\n?\s*([A-Za-z][A-Za-z0-9 &'\-]{2,40})", block
+        )
+        hint = route_m.group(1).strip() if route_m else None
+        price_m = re.search(
+            r"Price[^0-9£]*(?:£|GBP)?\s?(\d{1,4}\.\d{2})", block, re.IGNORECASE
+        )
+        key = (o, d)
+        leg = index.get(key)
+        if leg is None:
+            leg = Leg(origin_crs=o, destination_crs=d, operator_hint=hint)
+            leg.operator_key = operator_from_hint(hint) if hint else None
+            index[key] = leg
+            legs.append(leg)
+        if not leg.operator_key and hint:
+            leg.operator_key = operator_from_hint(hint)
+        if price_m:
+            leg.fares.append(float(price_m.group(1)))
+    return legs
+
+
 # --- Top level ---------------------------------------------------------------
 
 def parse_text(text: str) -> Ticket:
     """Parse the text content of a ticket into a :class:`Ticket`."""
     t = Ticket(raw_text=text)
+    t.legs = parse_legs(text)
 
-    o_crs, d_crs, o_name, d_name = _find_stations(text)
-    t.origin_crs, t.destination_crs = o_crs, d_crs
-    t.origin_name = stations.crs_name(o_crs) if o_crs else o_name
-    t.destination_name = stations.crs_name(d_crs) if d_crs else d_name
+    if t.legs:
+        # Journey endpoints span the first and last legs; the per-leg fares
+        # and operators are held on each Leg for per-leg claiming.
+        t.origin_crs = t.legs[0].origin_crs
+        t.destination_crs = t.legs[-1].destination_crs
+        t.origin_name = t.legs[0].origin_name
+        t.destination_name = t.legs[-1].destination_name
+        t.passengers = max(leg.passengers for leg in t.legs)
+        # Basis for the headline compensation estimate: the first leg's adult
+        # fare (Delay Repay is claimed per delayed leg, from that leg's fare).
+        t.price = t.legs[0].price_each
+    else:
+        o_crs, d_crs, o_name, d_name = _find_stations(text)
+        t.origin_crs, t.destination_crs = o_crs, d_crs
+        t.origin_name = stations.crs_name(o_crs) if o_crs else o_name
+        t.destination_name = stations.crs_name(d_crs) if d_crs else d_name
+        t.price = _find_price(text)
 
     t.ticket_type = _find_ticket_type(text)
     if t.ticket_type:
@@ -234,10 +344,26 @@ def parse_text(text: str) -> Ticket:
         t.is_return = False
 
     t.ticket_class = _find_class(text)
-    t.price = _find_price(text)
+    if t.price is None:
+        t.price = _find_price(text)
     t.travel_date = _find_date(text)
     t.passenger_name = _find_passenger(text)
     t.ticket_number = _find_ticket_number(text)
+
+    if t.is_multi_leg:
+        legdesc = " + ".join(
+            f"{leg.origin_name}→{leg.destination_name}" for leg in t.legs
+        )
+        t.warnings.append(
+            f"This booking has {len(t.legs)} legs ({legdesc}). Delay Repay is "
+            "claimed separately for each delayed train, from that leg's "
+            "operator — see the per-leg breakdown."
+        )
+    if t.passengers > 1:
+        t.warnings.append(
+            f"This booking covers {t.passengers} passengers. Each passenger "
+            "normally submits their own claim for their own ticket."
+        )
 
     for miss in t.missing_fields():
         t.warnings.append(f"Could not read {miss} from the ticket; please confirm it.")
